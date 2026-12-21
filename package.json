@@ -1,0 +1,72 @@
+{
+  "name": "sidera-musica",
+  "version": "1.2.1",
+  "description": "Player de música do Sidera — estilo Groove, várias fontes, temas para Linux",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux AppImage"
+  },
+  "author": "EduNasc <edunasc@users.noreply.github.com>",
+  "license": "MIT",
+  "devDependencies": {
+    "@fontsource/outfit": "^5.3.1",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "dbus-next": "^0.10.2",
+    "music-metadata": "^7.14.0",
+    "node-taglib-sharp": "^5.2.3"
+  },
+  "productName": "Sidera Música",
+  "build": {
+    "appId": "com.edunasc.sidera.musica",
+    "productName": "Sidera Música",
+    "artifactName": "Sidera-Musica-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "README.md"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "rpm"
+      ],
+      "icon": "build/icon.png",
+      "category": "AudioVideo;Audio;Player",
+      "executableName": "sidera-musica",
+      "synopsis": "Player de música do Sidera",
+      "desktop": {
+        "Name": "Sidera Música",
+        "GenericName": "Player de música",
+        "StartupWMClass": "Sidera Música",
+        "Keywords": "musica;music;player;groove;"
+      }
+    },
+    "publish": null,
+    "afterPack": "scripts/afterPack.js",
+    "rpm": {
+      "packageName": "sidera-musica",
+      "depends": [
+        "gtk3",
+        "libnotify",
+        "nss",
+        "libXScrnSaver",
+        "libXtst",
+        "xdg-utils",
+        "at-spi2-core",
+        "libuuid"
+      ],
+      "fpm": [
+        "--rpm-rpmbuild-define=_build_id_links none"
+      ]
+    }
+  },
+  "homepage": "https://github.com/EduNas27"
+}
