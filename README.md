@@ -52,7 +52,7 @@ que leva a capa e os controles para o painel de mídia do Noctalia.
 ### ✦ Comece em 3 comandos
 
 ```sh
-sudo dnf install ./Sidera-Musica-1.2.1-x86_64.rpm
+sudo dnf install ./Sidera-Musica-1.3.1-x86_64.rpm
 # abra pelo launcher: Ctrl+Espaço → "Sidera Música"
 # na tela "Bem-vindo ao Sidera Música", marque a sua pasta de músicas
 ```
@@ -83,7 +83,7 @@ Depois, é só abrir e escolher a pasta. Detalhes por distro em [Instalação](#
 <td width="96" align="center"><img src="assets/branding/sidera-musica-icone.png" width="56" alt=""></td>
 <td>
 
-**[Sidera Música — guia de uso](#app-sidera-música)** · v1.2.1<br>
+**[Sidera Música — guia de uso](#app-sidera-música)** · v1.3.1<br>
 Instalação por RPM ou AppImage, primeira abertura e fontes, **Tocando agora** (letras, fila, mini
 player), biblioteca, playlists M3U/M3U8, estatísticas, equalizador, crossfade, ReplayGain, bandeja e
 integração com o painel de mídia do Noctalia, mais como restaurar e resolver problemas comuns.
@@ -99,6 +99,7 @@ precisa do restante do tema para tocar.
 |---|---|
 | [Instalação](#instalação) | RPM para Fedora, AppImage para qualquer distro, o que o app detecta na hora |
 | [App Sidera Música](#app-sidera-música) | Cada tela, a primeira abertura, a leitura da biblioteca, letras, playlists e som |
+| [Sidera Música TUI](docs/sidera-musica-tui.md) | A versão de terminal (`sidera-musica-tui`): teclas, letra, paleta de comandos, timer e modo compacto |
 | [Como restaurar](#como-restaurar) | Voltar uma versão, recomeçar as fontes e resolver problemas comuns |
 | [Releases](https://github.com/EduNas27/sidera-music/releases) | RPM e AppImage de cada versão |
 
@@ -114,7 +115,7 @@ capa e os controles pelo MPRIS. O RPM puxa as dependências sozinho e o AppImage
 Baixe o RPM na aba [Releases](https://github.com/EduNas27/sidera-music/releases) e instale:
 
 ```sh
-sudo dnf install ./Sidera-Musica-1.2.1-x86_64.rpm
+sudo dnf install ./Sidera-Musica-1.3.1-x86_64.rpm
 ```
 
 Testado no Fedora 45. O pacote instala em `/opt/Sidera Música`, cria o atalho no launcher e traz as
@@ -306,6 +307,9 @@ mais ouvidos**. Tudo fica só neste computador, e **Apagar histórico** limpa tu
 | `src/renderer/` | Interface (`index.html`, `style.css`, `app.js`) e o motor de áudio (`engine.js`) |
 | `src/renderer/fonts/` | Outfit (300, 400, 500, 600) embutida no app |
 | `scripts/afterPack.js` | Passo depois do empacotamento |
+| `sidera-musica-tui/` | A versão de terminal, em Rust ([README do código](sidera-musica-tui/README.md)) |
+| `docs/` | Guia da versão de terminal e pendências |
+| `build/linux/` | Atalho e scripts do RPM para a versão de terminal |
 | `build/` e `src/icon.png` | Ícone do app |
 | `assets/branding/` | Ícone do Sidera Música e logo da EduNasc |
 | `assets/readme/` | Banner (SVG e PNG), divisória e paleta deste README |
@@ -315,14 +319,16 @@ O equalizador e o visualizador usam o Web Audio do próprio Chromium, que funcio
 
 ### Desenvolvimento
 
-Requisitos: Node.js (testado com 22) e npm.
+Requisitos: Node.js (testado com 22) e npm. Para os pacotes, também Rust e `alsa-lib-devel`, porque a versão
+de terminal vai junto.
 
 ```sh
 git clone https://github.com/EduNas27/sidera-music.git ~/sidera-music
 cd ~/sidera-music
 npm install
 npx electron .          # roda direto, sem empacotar
-npx electron-builder    # gera o RPM e o AppImage em dist/
+npm run dist:rpm        # compila a versão de terminal e gera o RPM em dist/
+npm run dist            # o mesmo, em AppImage
 ```
 
 ## Histórico
@@ -332,6 +338,8 @@ Só por versão; o detalhe de cada mudança está no `git log`. Para voltar uma 
 
 | Versão | Mudança | Onde na interface | Como desfazer |
 |---|---|---|---|
+| 1.3.1 | Traz o **Sidera Música TUI 1.1.0**: tudo pela parte de baixo do teclado, paleta de comandos, letra sincronizada, timer para dormir e desfazer. O app gráfico não mudou | Comando `sidera-musica-tui` | Voltar para a 1.3.0 |
+| 1.3.0 | Vem junto o **Sidera Música TUI**, a versão de terminal, com comando e atalho próprios | Comando `sidera-musica-tui` | Voltar para a 1.2.1 |
 | 1.2.1 | O app abre **uma vez só**: abrir de novo pelo launcher traz a janela da bandeja, e o painel de mídia deixa de mostrar a música errada | Bandeja e painel de mídia | Voltar para a 1.2.0 |
 | 1.2.0 | Motor de áudio novo (equalizador de 10 bandas, crossfade, ReplayGain, velocidade, saída de áudio, visualizador), playlists M3U/M3U8, favoritas, automáticas, estatísticas, abas Gêneros, Compositores e Pastas, edição de tags, atalhos personalizáveis, tema claro, bandeja, notificação opcional e barras preenchidas até a bolinha | Configurações, Playlists, Estatísticas, Biblioteca | Voltar para a 1.1.0 |
 | 1.1.0 | **Tocando agora** novo (capa centralizada, controles completos, Letra/Mini/Fila), letras `.lrc` sincronizadas e **MPRIS próprio** com a capa | Tocando agora | Voltar para a 1.0.3 |

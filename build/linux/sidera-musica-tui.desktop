@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sidera Música (terminal)
+GenericName=Player de música no terminal
+Comment=O Sidera Música dentro do terminal
+Exec=sidera-musica-tui
+Icon=sidera-musica
+Terminal=true
+Categories=AudioVideo;Audio;Player;ConsoleOnly;
+Keywords=musica;music;player;terminal;tui;

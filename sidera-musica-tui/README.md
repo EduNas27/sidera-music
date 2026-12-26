@@ -1,0 +1,67 @@
+# Sidera Música TUI — código
+
+O Sidera Música no terminal, em Rust, com um binário só. O que ele faz e como usar está em [docs/sidera-musica-tui.md](../docs/sidera-musica-tui.md).
+
+## Compilar
+
+```
+# Fedora
+sudo dnf install rust cargo alsa-lib-devel
+# Arch
+sudo pacman -S rust alsa-lib
+
+cargo build --release          # → target/release/sidera-musica-tui
+cargo test                     # testes (M3U, metadados, repetidas, estatísticas, ReplayGain, teclas, desfazer, timer, letras…)
+./target/release/sidera-musica-tui --diagnostico
+```
+
+Não há outra dependência do sistema: o áudio sai pelo PulseAudio/PipeWire (protocolo nativo, em Rust) ou pelo ALSA. A imagem da capa usa os protocolos do Kitty, Sixel ou iTerm2, e meio-blocos nos outros terminais.
+
+### Pacotes
+
+```
+# RPM só da versão de terminal (precisa do cargo-generate-rpm: cargo install cargo-generate-rpm)
+cargo build --release && cargo generate-rpm
+# → target/generate-rpm/sidera-musica-tui-1.1.0-1.x86_64.rpm
+
+# Junto com o app gráfico (Sidera Música 1.3.1): na raiz do repositório
+npm run dist:rpm      # compila a TUI, põe o binário em resources/ e cria o link /usr/bin/sidera-musica-tui
+```
+
+**Binário estático (musl):** não sai, porque o `alsa-sys` precisa da `libasound` dinâmica. O binário normal depende só de `glibc`, `libasound` e `libgcc_s`.
+
+## Organização
+
+| Arquivo | O quê |
+|---|---|
+| `main.rs` | argumentos (`--diagnostico`, `--versao`, `--ajuda`), um app só (`flock`), laço principal e instalação de dependências |
+| `app.rs` | estado do app: fila, tocar, fontes, leitura, playlists, estatísticas, janelas |
+| `input.rs` | teclado e mouse de cada tela e das janelas |
+| `keys.rs` | tabela única de ações (nome, tipo e teclas), conflitos e troca de teclas |
+| `queue.rs` | a fila e o histórico do desfazer |
+| `lyrics.rs` | letras: `.lrc` (várias marcas, `[offset:]`), `.txt` e embutidas |
+| `sleep.rs` | timer para dormir |
+| `config.rs` | `~/.config/sidera-musica-tui/config.toml` |
+| `library.rs` | fontes (pastas, pendrives, rede), leitura em segundo plano com cache e músicas repetidas |
+| `libview.rs` | árvore da biblioteca (Artistas, Álbuns, Gêneros, Pastas) |
+| `tags.rs` | leitura e gravação de tags e capas (lofty) |
+| `network.rs` | PCs da rede com `gio mount` e senhas no chaveiro (`secret-tool`) |
+| `playlists.rs` | playlists, favoritas, importar e exportar M3U8 |
+| `stats.rs` | estatísticas (30 s ou metade da música) |
+| `mpris.rs` | MPRIS com capa (`mpris:artUrl`) |
+| `compat.rs` | testes do terminal, tela de aviso e instalação (`dnf`/`pacman`/`zypper`/`apt`) |
+| `theme.rs` | cores do Sidera, Noctalia e capa; 256 e 16 cores; símbolos substitutos |
+| `audio/mod.rs` | motor: Symphonia → velocidade → ReplayGain → crossfade/gapless → equalizador → cpal |
+| `audio/dsp.rs` | equalizador de 10 bandas (biquads) e predefinições |
+| `audio/viz.rs` | FFT do visualizador (rustfft) |
+| `ui/` | as telas (`now`, `lyrics`, `mini`, `library`, `lists`, `stats`, `eq`, `settings`, `modal`, `gate`), o desenho do teclado (`keyboard`) e os desenhos comuns (`widgets`) |
+
+## Bibliotecas
+
+ratatui + crossterm (tela), ratatui-image + image (capas), symphonia + cpal (áudio), rustfft (visualizador), lofty (tags), mpris-server (MPRIS), serde + toml + serde_json (dados).
+
+## Teste rápido sem mexer nos seus dados
+
+```
+XDG_CONFIG_HOME=/tmp/t/config XDG_DATA_HOME=/tmp/t/data XDG_CACHE_HOME=/tmp/t/cache ./target/release/sidera-musica-tui
+```

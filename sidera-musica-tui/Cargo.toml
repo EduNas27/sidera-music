@@ -1,0 +1,61 @@
+[package]
+name = "sidera-musica-tui"
+version = "1.1.0"
+edition = "2024"
+description = "Sidera Música no terminal: player com biblioteca multi-fonte, equalizador, visualizador e MPRIS com capa"
+license = "MIT"
+authors = ["EduNasc <edunasc@users.noreply.github.com>"]
+homepage = "https://github.com/EduNas27"
+readme = "README.md"
+
+[dependencies]
+cpal = { version = "0.18.2", features = ["pulseaudio"] }
+crossbeam-channel = "0.5.17"
+crossterm = "0.29.0"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+libc = "0.2.192"
+lofty = "0.26.0"
+mpris-server = "0.11.0"
+ratatui = "0.30.2"
+ratatui-image = { version = "12.0.0", default-features = false, features = ["crossterm"] }
+rustfft = "6.4.1"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+symphonia = { version = "0.6.1", features = ["all"] }
+toml = "1.2.3"
+unicode-width = "0.2.3"
+zruntime = "0.2.5"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+# RPM próprio (cargo generate-rpm): só a versão de terminal.
+[package.metadata.generate-rpm]
+name = "sidera-musica-tui"
+summary = "Sidera Música no terminal"
+license = "MIT"
+assets = [
+  { source = "target/release/sidera-musica-tui", dest = "/usr/bin/sidera-musica-tui", mode = "755" },
+  { source = "pacote/sidera-musica-tui.desktop", dest = "/usr/share/applications/sidera-musica-tui.desktop", mode = "644" },
+  { source = "pacote/sidera-musica-tui.png", dest = "/usr/share/icons/hicolor/512x512/apps/sidera-musica-tui.png", mode = "644" },
+  { source = "README.md", dest = "/usr/share/doc/sidera-musica-tui/README.md", mode = "644", doc = true },
+]
+
+[package.metadata.generate-rpm.requires]
+alsa-lib = "*"
+fontconfig = "*"
+
+[package.metadata.generate-rpm.recommends]
+google-noto-sans-symbols2-fonts = "*"
+google-noto-sans-symbols-fonts = "*"
+gvfs-smb = "*"
+libsecret = "*"

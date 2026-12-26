@@ -8,3 +8,4 @@ release/
 !.env.example
 
 _materiais_referencia/
+target/
