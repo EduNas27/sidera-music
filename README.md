@@ -118,7 +118,7 @@ terminal para ele é o Kitty, que mostra a capa como imagem.
 |---|---|
 | ![Layout Letra](assets/capturas/tui-layout-letra.png) | ![Layout Palco](assets/capturas/tui-layout-palco.png) |
 
-**[Manual](docs/manual-sidera-musica-tui.md)**, passo a passo · **[Guia](docs/sidera-musica-tui.md)**, com todas as teclas
+**[Manual](docs/manual-sidera-musica-tui.md)**, passo a passo ([PDF](docs/Sidera%20M%C3%BAsica%20%E2%80%94%20Manual%20da%20vers%C3%A3o%20de%20terminal.pdf)) · **[Guia](docs/sidera-musica-tui.md)**, com todas as teclas
 
 ## Instalação
 
