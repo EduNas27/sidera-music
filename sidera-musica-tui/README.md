@@ -1,5 +1,11 @@
 # Sidera Música TUI — código
 
+![Layout Centralizado, com a fila e as playlists](../assets/capturas/tui-layout-centralizado.png)
+
+| Letra | Palco | Equalizador |
+|---|---|---|
+| ![Letra sincronizada](../assets/capturas/tui-layout-letra.png) | ![Visualizador](../assets/capturas/tui-layout-palco.png) | ![Equalizador de 10 bandas](../assets/capturas/tui-equalizador.png) |
+
 O Sidera Música no terminal, em Rust, com um binário só. O que ele faz e como usar está em [docs/sidera-musica-tui.md](../docs/sidera-musica-tui.md).
 
 ## Compilar
