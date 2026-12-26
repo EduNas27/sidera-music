@@ -9,25 +9,6 @@ use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 
-/// Quebra um texto em linhas de até `w` colunas.
-fn wrap(lines: &[String], w: usize) -> Vec<String> {
-    let mut out = vec![];
-    for l in lines {
-        let mut cur = String::new();
-        for word in l.split(' ') {
-            if !cur.is_empty() && unicode_width::UnicodeWidthStr::width(cur.as_str()) + 1 + unicode_width::UnicodeWidthStr::width(word) > w {
-                out.push(std::mem::take(&mut cur));
-            }
-            if !cur.is_empty() {
-                cur.push(' ');
-            }
-            cur.push_str(word);
-        }
-        out.push(cur);
-    }
-    out
-}
-
 fn frame(f: &mut Frame, area: Rect, w: u16, h: u16, title: &str, p: &theme::Palette) -> Rect {
     let w = w.min(area.width.saturating_sub(4));
     let h = h.min(area.height.saturating_sub(2));
@@ -258,6 +239,7 @@ fn palette(app: &mut App, f: &mut Frame, area: Rect, query: &str, rows: &[Palett
         }
         let (icon, text, sub, key) = match &rows[i] {
             PaletteRow::Funcao(a) => ("✦", a.nome().to_string(), String::new(), app.keys.label(*a)),
+            PaletteRow::Layout(l) => ("▤", format!("Layout: {}", l.nome()), "Tocando agora".into(), "layout".into()),
             PaletteRow::Musica(t) => match app.tracks.get(*t) {
                 Some(t) => ("♫", t.info.title.clone(), t.info.artist.clone(), "música".into()),
                 None => continue,

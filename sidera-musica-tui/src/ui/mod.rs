@@ -8,11 +8,13 @@ mod lyrics;
 mod mini;
 mod modal;
 mod now;
+mod player;
 mod settings;
 mod stats;
 pub mod widgets;
 
 use crate::app::{App, Hit, SCREENS, Screen};
+use crate::config::Layout;
 use crate::keys::Action;
 use crate::theme::{self, Rgb};
 use crate::util;
@@ -23,7 +25,7 @@ use ratatui::layout::{Rect, Size};
 use ratatui::style::{Modifier, Style};
 use ratatui_image::picker::{Picker, ProtocolType};
 use ratatui_image::protocol::Protocol;
-use ratatui_image::{Image, Resize};
+use ratatui_image::{FilterType, Image, Resize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use widgets::*;
@@ -83,8 +85,12 @@ impl Covers {
                 return;
             };
             let picker = self.picker.as_ref().unwrap();
-            match picker.new_protocol(img, Size::new(r.width, r.height), Resize::Fit(None)) {
+            // Scale: capas pequenas também crescem até o tamanho pedido
+            match picker.new_protocol(img, Size::new(r.width, r.height), Resize::Scale(Some(FilterType::Triangle))) {
                 Ok(pr) => {
+                    if self.protos.len() > 64 {
+                        self.protos.clear();
+                    }
                     self.protos.insert(key.clone(), pr);
                 }
                 Err(_) => {
@@ -95,7 +101,10 @@ impl Covers {
         }
         if let Some(pr) = self.protos.get(&key) {
             fill(f.buffer_mut(), r, theme::PANEL);
-            f.render_widget(Image::new(pr), r);
+            // capa que não é quadrada: fica no meio
+            let s = pr.size();
+            let (w, h) = (s.width.min(r.width), s.height.min(r.height));
+            f.render_widget(Image::new(pr), Rect { x: r.x + (r.width - w) / 2, y: r.y + (r.height - h) / 2, width: w, height: h });
         }
     }
     /// Miniatura: imagem de verdade (Kitty/Sixel/iTerm2) ou meio-blocos.
@@ -172,10 +181,23 @@ pub fn draw(app: &mut App, covers: &mut Covers, f: &mut Frame) {
     if app.mini || app.mini_auto {
         mini::draw(app, covers, f, area);
         if !app.mini_auto {
+            // em cima da moldura, sem cobrir o canto
             let s = status(app);
             let w = width(&s);
-            put(f.buffer_mut(), area.right().saturating_sub(w + 1), area.y, w, &s, fg(app.palette.accent2.mix(theme::WHITE, 0.35)));
+            put(f.buffer_mut(), area.right().saturating_sub(w + 5), area.y, w, &s, fg(app.palette.accent2.mix(theme::WHITE, 0.35)));
         }
+        if let Some((t, _)) = &app.toast {
+            toast(f.buffer_mut(), area, t, &app.palette);
+        }
+        if app.modal.is_some() {
+            modal::draw(app, f, area);
+        }
+        app.render.adapt(f.buffer_mut());
+        return;
+    }
+    if app.screen == Screen::Tocando && app.layout == Layout::Zen {
+        // só o céu, a capa e o nome da música
+        now::zen(app, covers, f, area);
         if let Some((t, _)) = &app.toast {
             toast(f.buffer_mut(), area, t, &app.palette);
         }
@@ -347,7 +369,6 @@ fn header(app: &mut App, buf: &mut Buffer, r: Rect) {
     }
 }
 
-/// Dicas de teclas de cada tela (ação ou tecla fixa, descrição).
 /// Junta duas teclas com o mesmo modificador: "Shift+←" e "Shift+→" viram "Shift+←→".
 pub fn pair(a: &str, b: &str) -> String {
     match (a.rfind('+'), b.rfind('+')) {
@@ -357,6 +378,7 @@ pub fn pair(a: &str, b: &str) -> String {
     }
 }
 
+/// Dicas de teclas de cada tela (ação ou tecla fixa, descrição).
 fn hints(app: &App) -> Vec<(String, &'static str)> {
     let tty = app.report.tty;
     let k = |a: Action| if tty { app.keys.label_simple(a) } else { app.keys.label(a) };
@@ -423,9 +445,21 @@ fn hints(app: &App) -> Vec<(String, &'static str)> {
             v.push((k(Action::Letra), "esconder"));
             v.push((k(Action::IrParaAtual), "seguir"));
             v.push((k(Action::EscolherLetra), "arquivo"));
+            v.push((k(Action::ProximoLayout), "layout"));
         }
         Screen::Tocando => {
             v.push((k(Action::TocarPausar), "tocar/pausar"));
+            v.push((k(Action::ProximoLayout), "layout"));
+            if app.layout == Layout::Centralizado {
+                v.push((k(Action::PainelFila), if app.cfg.painel_fila { "fechar painel" } else { "fila" }));
+                if app.cfg.painel_fila {
+                    v.push((k(Action::AbaSeguinte), "aba"));
+                    v.push((k(Action::Tocar), if app.painel_aba == crate::app::Aba::Fila { "tocar" } else { "ouvir" }));
+                }
+            }
+            if app.layout == Layout::Palco {
+                v.push((k(Action::Visualizador), "barras/ondas"));
+            }
             v.push((pair(&k(Action::Anterior), &k(Action::Proxima)), "música"));
             v.push((pair(&k(Action::Voltar10), &k(Action::Avancar10)), "10 s"));
             v.push((kp(Action::VolumeMenos, Action::VolumeMais), "volume"));
@@ -444,10 +478,11 @@ fn hints(app: &App) -> Vec<(String, &'static str)> {
     v
 }
 
-fn footer(app: &App, buf: &mut Buffer, r: Rect) {
+fn footer(app: &mut App, buf: &mut Buffer, r: Rect) {
     let p = app.palette;
     let motto = "solitude entre as estrelas ✦";
-    let room = r.width.saturating_sub(width(motto) + 3);
+    let seletor = if app.screen == Screen::Tocando { Some(largura_seletor(app.layout, r.width < 110)) } else { None };
+    let room = r.width.saturating_sub(seletor.unwrap_or(width(motto)) + 3);
     let mut x = r.x + 1;
     for (k, d) in hints(app) {
         let need = width(&k) + 2 + width(d) + 3;
@@ -457,8 +492,32 @@ fn footer(app: &App, buf: &mut Buffer, r: Rect) {
         x += keycap(buf, x, r.y, &k, &p);
         x += put(buf, x + 1, r.y, width(d) + 1, d, fg(theme::MUTED)) + 3;
     }
+    if let Some(w) = seletor {
+        seletor_de_layout(app, buf, r.right().saturating_sub(w + 1), r.y, r.width < 110);
+        return;
+    }
     if r.width > width(motto) + 30 {
         put(buf, r.right() - width(motto) - 1, r.y, width(motto), motto, fg(theme::DIM).add_modifier(Modifier::ITALIC));
+    }
+}
+
+/// "layout Clássico · Centralizado · ◖ Letra ◗ · Palco · Zen" (numa janela estreita, só o ativo).
+fn largura_seletor(ativo: Layout, curto: bool) -> u16 {
+    if curto {
+        return 7 + width(ativo.nome()) + 4;
+    }
+    7 + Layout::TODOS.iter().map(|l| width(l.nome())).sum::<u16>() + 4 + 3 * 4
+}
+fn seletor_de_layout(app: &mut App, buf: &mut Buffer, x: u16, y: u16, curto: bool) {
+    let p = app.palette;
+    let mut x = x + put(buf, x, y, 7, "layout ", fg(theme::DIM));
+    for (i, l) in Layout::TODOS.into_iter().filter(|l| !curto || *l == app.layout).enumerate() {
+        if i > 0 {
+            x += put(buf, x, y, 3, " · ", fg(theme::DIM));
+        }
+        let w = if l == app.layout { pill(buf, x, y, &format!(" {} ", l.nome()), &p, 20) } else { put(buf, x, y, 14, l.nome(), fg(theme::MUTED)) };
+        app.hits.push((Rect { x, y, width: w, height: 1 }, Hit::Layout(l)));
+        x += w;
     }
 }
 
@@ -498,7 +557,7 @@ pub fn mini_player(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     if vw > 4 && app.cfg.visualizador_ligado {
         let n = vw as usize;
         let bars: Vec<f32> = (0..n).map(|i| app.viz.bars.get(i * app.viz.bars.len().max(1) / n).copied().unwrap_or(0.0)).collect();
-        viz_bars(buf, Rect { x: vx, y: inner.y, width: vw, height: inner.height.min(2) }, Rect::default(), &bars, &p, false);
+        viz_bars(buf, Rect { x: vx, y: inner.y, width: vw, height: inner.height.min(2) }, Rect::default(), &bars, &p, 1, 0);
     }
     // tempo e ⏸
     let bx = vx + vw + 2;
@@ -592,4 +651,103 @@ pub fn track_row_as(app: &App, buf: &mut Buffer, r: Rect, idx: usize, num: Optio
         put(buf, (r.right() - right_w).saturating_sub(2), r.y, 1, "▶", fg(p.accent.mix(theme::WHITE, 0.3)));
     }
     put(buf, r.right() - width(&dur), r.y, width(&dur), &dur, fg(theme::MUTED));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lyrics::{Origem, parse};
+    use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
+
+    fn quadro(app: &mut App, w: u16, h: u16) -> Buffer {
+        let mut covers = Covers::new(Some(Picker::halfblocks()));
+        let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
+        t.draw(|f| draw(app, &mut covers, f)).unwrap().buffer.clone()
+    }
+    fn linhas(b: &Buffer) -> Vec<String> {
+        (0..b.area.height).map(|y| (0..b.area.width).map(|x| b[(x, y)].symbol()).collect()).collect()
+    }
+    fn tem(b: &Buffer, s: &str) -> bool {
+        linhas(b).iter().any(|l| l.contains(s))
+    }
+
+    /// Desenha tudo em muitos tamanhos: nada pode estourar a tela.
+    #[test]
+    fn todos_os_layouts_em_todos_os_tamanhos() {
+        for estado in 0..4 {
+            let (mut app, _c) = App::teste();
+            app.screen = Screen::Tocando;
+            if estado > 0 {
+                app.play_indices(&[0, 1, 2, 3, 4, 5], 1);
+            }
+            if estado == 2 {
+                app.texto_grande = true;
+                let l = parse("[00:00.00]Uma linha bem comprida da música, que precisa quebrar em duas ou mais linhas na tela\n[00:05.00]日本語\n[00:09.00]fim");
+                app.letra = Some(crate::app::LetraAtual { track: app.tracks[1].id, carregando: false, letra: Some((l, Origem::App)), sel: None });
+            }
+            if estado == 3 {
+                app.painel_aba = crate::app::Aba::Playlists;
+                app.cfg.visualizador = crate::config::Visual::Ondas;
+                app.cfg.letra = true;
+            }
+            for l in Layout::TODOS {
+                app.layout = l;
+                for (w, h) in [(30, 5), (31, 14), (30, 60), (45, 22), (59, 19), (60, 20), (61, 90), (79, 25), (80, 60), (99, 29), (100, 30), (120, 100), (140, 36), (200, 50), (300, 80), (240, 20)] {
+                    for compacto in [true, false] {
+                        app.fit_window(w, h);
+                        app.mini = compacto;
+                        app.mini_sozinho = false;
+                        quadro(&mut app, w, h);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rodape_mostra_os_layouts_e_o_zen_nao() {
+        let (mut app, _c) = App::teste();
+        app.screen = Screen::Tocando;
+        app.play_indices(&[0, 1], 0);
+        let b = quadro(&mut app, 160, 45);
+        assert!(tem(&b, "layout ◖ Clássico ◗ · Centralizado · Letra · Palco · Zen"));
+        app.set_layout(Layout::Zen);
+        let b = quadro(&mut app, 160, 45);
+        assert!(!tem(&b, "Biblioteca") && !tem(&b, "╭") && !tem(&b, "tocar/pausar"));
+        assert!(tem(&b, "solitude entre as estrelas ✦") && tem(&b, "Shift M · layout   ? · teclas"));
+    }
+
+    #[test]
+    fn painel_mostra_a_origem_e_fecha() {
+        let (mut app, _c) = App::teste();
+        app.screen = Screen::Tocando;
+        app.set_layout(Layout::Centralizado);
+        let it = vec![crate::playlists::Item::from_track(&app.tracks[2])];
+        app.store.add("Madrugada".into(), it);
+        app.play_playlist(crate::app::AUTO_PLAYLISTS.len(), 0);
+        let b = quadro(&mut app, 160, 45);
+        assert!(tem(&b, "tocando da playlist Madrugada") && tem(&b, "▶ ouvir") && tem(&b, "P L A Y L I S T S"));
+        app.cfg.painel_fila = false;
+        assert!(!tem(&quadro(&mut app, 160, 45), "▶ ouvir"));
+    }
+
+    #[test]
+    fn compacto_segue_o_formato_e_o_alt_m() {
+        let (mut app, _c) = App::teste();
+        app.play_indices(&[0], 0);
+        // entra sozinho e sai sozinho
+        assert!(tem(&quadro(&mut app, 80, 60), "✦ SIDERA música"));
+        assert!(app.mini && app.mini_sozinho);
+        assert!(tem(&quadro(&mut app, 90, 24), "Sidera Música"));
+        quadro(&mut app, 160, 45);
+        assert!(!app.mini);
+        // ligado com Alt+M: só sai com Alt+M
+        app.act(Action::MiniPlayer);
+        quadro(&mut app, 80, 60);
+        quadro(&mut app, 160, 45);
+        assert!(app.mini);
+        app.act(Action::MiniPlayer);
+        assert!(!app.mini);
+    }
 }

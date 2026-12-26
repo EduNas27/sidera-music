@@ -2,7 +2,7 @@
 use crate::app::*;
 use crate::audio::Cmd;
 use crate::audio::dsp::PRESETS;
-use crate::config::{CorModo, Rg, Visual};
+use crate::config::{CorModo, Layout, Rg, Visual};
 use crate::keys::{self, Action, Linha};
 use crate::libview::NodeKey;
 use crate::playlists::{self, Item};
@@ -14,7 +14,7 @@ use std::path::PathBuf;
 
 pub const SETTINGS: [&str; 9] = [
     "Fontes de música",
-    "Cores",
+    "Aparência",
     "Visualizador e capa",
     "Passagem entre músicas",
     "ReplayGain",
@@ -314,11 +314,33 @@ impl App {
                 self.modal = Some(Modal::Palette { query: String::new(), rows: self.palette_rows(""), sel: 0, scroll: 0 });
             }
             Letra => {
-                if self.screen != Screen::Tocando || self.mini {
+                // de outra tela: abre Tocando agora já com a letra
+                let fora = self.screen != Screen::Tocando || self.mini;
+                if fora {
                     self.act(TocandoAgora);
-                    self.cfg.letra = !self.mini_auto || self.cfg.letra;
+                }
+                if !fora || (!self.mini_auto && !self.layout_com_letra()) {
+                    self.alterna_letra();
+                }
+            }
+            ProximoLayout => {
+                if self.screen != Screen::Tocando || self.mini {
+                    // de outra tela, primeiro mostra o layout atual
+                    self.act(TocandoAgora);
                 } else {
-                    self.cfg.letra = !self.cfg.letra;
+                    self.set_layout(self.layout.passo(1));
+                }
+            }
+            PainelFila => {
+                if self.screen == Screen::Tocando && !self.mini && self.layout == Layout::Centralizado {
+                    self.cfg.painel_fila = !self.cfg.painel_fila;
+                } else {
+                    self.act(TocandoAgora);
+                    if self.mini_auto {
+                        return;
+                    }
+                    self.set_layout(Layout::Centralizado);
+                    self.cfg.painel_fila = true;
                 }
                 self.save_cfg();
             }
@@ -651,6 +673,9 @@ impl App {
     /// Tocando agora: com a letra aberta, ↑↓ andam nas linhas e Enter pula para o trecho.
     fn now_action(&mut self, a: Action) {
         use Action::*;
+        if self.painel_aberto() {
+            return self.painel_action(a);
+        }
         if !self.letra_aberta() {
             if a == Tocar {
                 self.toggle_play();
@@ -701,6 +726,26 @@ impl App {
             _ => return,
         }
         l.sel = Some((i, std::time::Instant::now()));
+    }
+
+    /// Painel Fila / Playlists do layout Centralizado.
+    fn painel_action(&mut self, a: Action) {
+        use Action::*;
+        let pls = self.painel_playlists();
+        match (self.painel_aba, a) {
+            (_, AbaSeguinte | AbaAnterior) => self.painel_aba = if self.painel_aba == Aba::Fila { Aba::Playlists } else { Aba::Fila },
+            // sem fila não há item: Enter toca/pausa como nos outros layouts
+            (Aba::Fila, Tocar) if self.queue.items.is_empty() => self.toggle_play(),
+            // → não toca: aqui as setas para os lados não fazem nada
+            (Aba::Fila, Abrir) => {}
+            (Aba::Fila, _) => self.queue_action(a),
+            (Aba::Playlists, Cima) => move_sel(&mut self.painel_sel, pls.len(), -1),
+            (Aba::Playlists, Baixo) => move_sel(&mut self.painel_sel, pls.len(), 1),
+            (Aba::Playlists, Inicio) => self.painel_sel = 0,
+            (Aba::Playlists, Fim) => self.painel_sel = pls.len() - 1,
+            (Aba::Playlists, Tocar) => self.play_playlist(pls[self.painel_sel.min(pls.len() - 1)], 0),
+            _ => {}
+        }
     }
 
     fn lib_action(&mut self, a: Action) {
@@ -866,8 +911,7 @@ impl App {
             (Focus::Left, Fim) => self.pl_sel = n.saturating_sub(1),
             (Focus::Left, Abrir) => self.pl_focus = Focus::Right,
             (Focus::Left, Tocar) => {
-                let t: Vec<usize> = self.pl_tracks(self.pl_sel).into_iter().filter_map(|x| x.0).collect();
-                self.play_indices(&t, 0);
+                self.play_playlist(self.pl_sel, 0);
             }
             (Focus::Left, SubirItem) | (Focus::Left, DescerItem) => {
                 if let Some(u) = user {
@@ -904,8 +948,7 @@ impl App {
             (Focus::Right, Tocar) | (Focus::Right, Abrir) => {
                 let t = self.pl_tracks(self.pl_sel);
                 let start = t[..self.pl_item_sel.min(t.len())].iter().filter(|x| x.0.is_some()).count();
-                let idx: Vec<usize> = t.into_iter().filter_map(|x| x.0).collect();
-                self.play_indices(&idx, start);
+                self.play_playlist(self.pl_sel, start);
             }
             (Focus::Right, SubirItem) | (Focus::Right, DescerItem) => {
                 if let Some(u) = user {
@@ -1015,7 +1058,7 @@ impl App {
     pub fn set_rows(&self) -> usize {
         match self.set_section {
             0 => self.sources.len().max(self.cfg.fontes.len()) + 3,
-            1 => 3,
+            1 => 6,
             2 => 7,
             3 => 13,
             4 => 3,
@@ -1150,9 +1193,12 @@ impl App {
                         self.modal = Some(Modal::Prompt { title: "Cor própria".into(), hint: "Cor em hexadecimal, como #5B8CFF".into(), value: self.cfg.cor_propria.clone(), purpose: Purpose::CustomColor });
                         return;
                     }
-                    _ => {
+                    2 => {
                         self.cfg.cor = if self.cfg.cor == CorModo::Capa { CorModo::Sidera } else { CorModo::Capa };
                     }
+                    3 => self.cfg.layout_padrao = self.cfg.layout_padrao.passo(if d == 0 { 1 } else { d as isize }),
+                    4 => self.cfg.layout_lembrar = !self.cfg.layout_lembrar,
+                    _ => self.cfg.painel_fila = !self.cfg.painel_fila,
                 }
                 self.update_palette();
                 self.save_cfg();
@@ -1244,6 +1290,7 @@ impl App {
     pub fn palette_rows(&self, query: &str) -> Vec<PaletteRow> {
         let q = util::norm(query);
         let mut rows: Vec<PaletteRow> = palette_actions(&q).into_iter().map(PaletteRow::Funcao).collect();
+        rows.extend(palette_layouts(&q).into_iter().map(PaletteRow::Layout));
         if q.len() < 2 {
             return rows;
         }
@@ -1280,6 +1327,12 @@ impl App {
                     self.toast(format!("“{}” precisa de uma lista na tela · {} sai do modo compacto", a.nome(), self.keys.label(Action::MiniPlayer)));
                 } else {
                     self.act(a);
+                }
+            }
+            PaletteRow::Layout(l) => {
+                self.act(Action::TocandoAgora);
+                if !self.mini_auto {
+                    self.set_layout(l);
                 }
             }
             PaletteRow::Musica(i) if i < self.tracks.len() => self.play_indices(&[i], 0),
@@ -1863,6 +1916,15 @@ impl App {
                 Btn::EqNextPreset => self.eq_cycle(1),
                 Btn::EqSave => self.modal = Some(self.preset_prompt()),
             },
+            Hit::Layout(l) => self.set_layout(l),
+            Hit::PainelAba(a) => self.painel_aba = a,
+            Hit::PainelPl(i) => self.painel_sel = i,
+            Hit::Ouvir(i) => {
+                self.painel_sel = i;
+                if let Some(&pl) = self.painel_playlists().get(i) {
+                    self.play_playlist(pl, 0);
+                }
+            }
             Hit::ModalRow(i) => self.modal_click(i, false),
             Hit::ModalBtn(i) => self.modal_click(i, true),
         }
@@ -1954,6 +2016,15 @@ fn palette_actions(q: &str) -> Vec<Action> {
     v
 }
 
+/// "Layout: Clássico", "Layout: Palco"… que batem com o texto.
+fn palette_layouts(q: &str) -> Vec<Layout> {
+    let bate = |l: &Layout| {
+        let n = util::norm(&format!("Layout: {}", l.nome()));
+        q.split(' ').all(|w| n.contains(w))
+    };
+    Layout::TODOS.into_iter().filter(bate).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1969,6 +2040,78 @@ mod tests {
         assert!(palette_actions("musica").contains(&Action::Proxima));
         assert_eq!(palette_actions("limpar")[0], Action::LimparFila);
         assert!(palette_actions("xyz").is_empty());
+    }
+
+    fn tecla(app: &mut App, c: char) {
+        app.on_key(k(KeyCode::Char(c), KeyModifiers::NONE));
+    }
+
+    #[test]
+    fn shift_m_passa_pelos_cinco_layouts() {
+        let (mut app, _c) = App::teste();
+        assert_eq!(app.layout, Layout::Classico);
+        // de outra tela, só abre Tocando agora
+        tecla(&mut app, 'M');
+        assert_eq!((app.screen, app.layout), (Screen::Tocando, Layout::Classico));
+        for l in [Layout::Centralizado, Layout::Letra, Layout::Palco, Layout::Zen, Layout::Classico] {
+            tecla(&mut app, 'M');
+            assert_eq!(app.layout, l);
+            assert_eq!(app.cfg.layout_inicial(), l); // o último é lembrado
+        }
+        // Ç vai para o layout Letra e volta para onde estava
+        app.set_layout(Layout::Palco);
+        tecla(&mut app, 'ç');
+        assert_eq!(app.layout, Layout::Letra);
+        tecla(&mut app, 'ç');
+        assert_eq!(app.layout, Layout::Palco);
+        // no Zen as teclas continuam valendo
+        app.set_layout(Layout::Zen);
+        tecla(&mut app, 'm');
+        assert!(app.mudo);
+    }
+
+    #[test]
+    fn paleta_tem_os_layouts_e_o_painel() {
+        let (mut app, _c) = App::teste();
+        assert_eq!(app.palette_rows("layout palco")[0], PaletteRow::Layout(Layout::Palco));
+        assert_eq!(app.palette_rows("mostrar fila e playlists")[0], PaletteRow::Funcao(Action::PainelFila));
+        assert_eq!(app.palette_rows("").iter().filter(|r| matches!(r, PaletteRow::Layout(_))).count(), 5);
+        app.palette_run(PaletteRow::Layout(Layout::Palco));
+        assert_eq!((app.screen, app.layout), (Screen::Tocando, Layout::Palco));
+        // o painel é do Centralizado: a tecla leva até ele, aberto
+        app.cfg.painel_fila = false;
+        tecla(&mut app, '\\');
+        assert!(app.painel_aberto());
+        assert_eq!(app.layout, Layout::Centralizado);
+        tecla(&mut app, '\\');
+        assert!(!app.painel_aberto());
+    }
+
+    #[test]
+    fn ouvir_troca_a_fila_pela_playlist() {
+        let (mut app, cmds) = App::teste();
+        app.play_indices(&[0, 1, 2, 3], 0);
+        assert_eq!(app.fila_de(), None);
+        let itens = [4, 2].iter().map(|&i| Item::from_track(&app.tracks[i])).collect();
+        app.store.add("Noite".into(), itens);
+        app.act(Action::TocandoAgora);
+        app.set_layout(Layout::Centralizado);
+        while cmds.try_recv().is_ok() {}
+        tecla(&mut app, ';');
+        assert_eq!(app.painel_aba, Aba::Playlists);
+        app.on_key(k(KeyCode::Enter, KeyModifiers::NONE)); // a primeira é a do usuário
+        let ids = [app.tracks[4].id, app.tracks[2].id];
+        assert_eq!(app.queue.items, ids);
+        assert_eq!(app.queue.pos, Some(0));
+        assert_eq!(app.now.as_ref().map(|t| t.id), Some(ids[0]));
+        assert_eq!(app.fila_de().as_deref(), Some("Noite"));
+        assert!(cmds.try_iter().any(|c| matches!(c, Cmd::Load { play: true, .. })));
+        // playlist vazia não apaga a fila; pelo clique é a mesma coisa
+        app.click(Default::default(), Hit::Ouvir(1), 0, 0); // Favoritas
+        assert_eq!(app.queue.items, ids);
+        // tocar outra coisa desfaz a ligação com a playlist
+        app.play_indices(&[1], 0);
+        assert_eq!(app.fila_de(), None);
     }
 
     #[test]

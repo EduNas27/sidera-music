@@ -2,6 +2,8 @@
 
 O **Sidera Música** dentro do terminal. Ele usa a mesma ideia e o mesmo visual do app gráfico: fundo do espaço com estrelas, azul e violeta, e bordas arredondadas em degradê. Tudo se controla pela **parte de baixo do teclado**: a fileira do Z cuida da música, **Alt + letra** troca de tela e **Alt+Espaço** abre a paleta de comandos. As teclas de função continuam funcionando. Tem letra sincronizada, timer para dormir, desfazer e um **modo compacto**. Tudo está em português.
 
+Para aprender a usar passo a passo, veja o [manual](manual-sidera-musica-tui.md). Esta página é a referência completa.
+
 ```
 sidera-musica-tui                 abre o player
 sidera-musica-tui --diagnostico   confere o terminal (inclusive o teclado avançado) e diz o que falta
@@ -17,15 +19,58 @@ sidera-musica-tui --ajuda
 |---|---|---|
 | **Alt+F** ou F2 | Fila | Toda a fila, com a música atual marcada. **Shift+K/J** (ou arrastar com o mouse) mudam a ordem, **D** tira, **Ctrl+Z** desfaz, **Shift+D** limpa e **Ctrl+S** salva como playlist. |
 | **Alt+B** ou F3 | Biblioteca | Filtro (**Ctrl+F**), só favoritas (**Shift+F**), abas (**;**) **Artistas, Álbuns, Gêneros e Pastas**, árvore com guias `├─` e, à direita, os detalhes (capa, botões tocar/aleatório/playlist e as músicas). Embaixo fica a música que toca. |
-| **Alt+A** ou F4 | Tocando agora | Capa (imagem de verdade ou meio-blocos), visualizador com reflexo (**Shift+V** troca entre barras e ondas, **Alt+V** desliga), título, chips (formato, taxa, faixa, favorita), barra de tempo, controles `⇄ ⏮ −10 ⏸ +10 ⏭ ↻`, volume `▁▂▃▄▅▆▇█`, equalizador, velocidade e **A SEGUIR** com ② ③… ou a **letra** (**Ç**). |
+| **Alt+A** ou F4 | Tocando agora | Capa (imagem de verdade ou meio-blocos), visualizador com reflexo (**Shift+V** troca entre barras e ondas, **Alt+V** desliga), título, chips (formato, taxa, faixa, favorita), barra de tempo, controles `⇄ ⏮ −10 ⏸ +10 ⏭ ↻`, volume `▁▂▃▄▅▆▇█`, equalizador, velocidade e **A SEGUIR** com ② ③… ou a **letra** (**Ç**). Tem [5 layouts](#layouts-de-tocando-agora) (**Shift+M**). |
 | **/** ou F5 | Busca | Procura em títulos, artistas, álbuns, gêneros e compositores, com os resultados agrupados. |
 | **Alt+L** ou F6 | Playlists | Nova (**Ctrl+N**), renomear (**Ctrl+G**), excluir (**D**), reordenar (**Shift+K/J**), importar (**Ctrl+B**) e exportar (**Ctrl+X**) M3U8, além das automáticas: Favoritas, Mais tocadas, Tocadas recentemente, Nunca tocadas e Adicionadas recentemente. |
 | **Alt+H** ou F7 | Estatísticas | Tempo ouvido, vezes tocadas, músicas diferentes, gráfico dos últimos 14 dias, músicas mais tocadas e artistas mais ouvidos. Uma música conta depois de 30 s (ou da metade dela, se for curta). **D** apaga o histórico. |
 | **Alt+G** ou F8 | Equalizador | 10 bandas + pré-amplificação (−12 a +12 dB), predefinições iguais às do app gráfico (**;**), salvar as suas (**Ctrl+S**), ligar/desligar (**Enter**), zerar a banda (**D**) e excluir uma predefinição sua (**Shift+D**). Dá para clicar e arrastar as barras. |
-| **Alt+C** ou F9 | Configurações | Fontes de música, cores, visualizador e capa (automática, meio-blocos ou sem imagem), passagem entre músicas, ReplayGain, velocidade, saída de áudio, teclas e Sobre (com o diagnóstico). |
+| **Alt+C** ou F9 | Configurações | Fontes de música, aparência (cores, layout padrão, lembrar o último layout, painel Fila/Playlists), visualizador e capa (automática, meio-blocos ou sem imagem), passagem entre músicas, ReplayGain, velocidade, saída de áudio, teclas e Sobre (com o diagnóstico). |
 | **?** ou F1 | Ajuda | O desenho do teclado e todas as teclas, inclusive as que você trocou. |
 
 **Ctrl+G** (ou E) abre o editor de tags e capa da música selecionada (ou da que está tocando). Ele grava direto no arquivo, e os campos que você não mudar ficam como estão.
+
+## Layouts de Tocando agora
+
+**Shift+M** passa para o próximo layout, nesta ordem. O rodapé mostra os cinco com o atual em destaque, e dá para clicar neles. A paleta também tem “Layout: Clássico”, “Layout: Centralizado” etc. Todos acompanham o tamanho da janela.
+
+O app abre no último layout usado. Em **F9 › Aparência** dá para desligar isso e escolher um layout padrão.
+
+### 1. Clássico
+
+Capa à esquerda com o visualizador colado embaixo. À direita ficam o título, as etiquetas, o painel de tempo e controles e **A SEGUIR** (ou a letra, com **Ç**).
+
+<p align="center"><img src="../assets/capturas/tui-layout-classico.png" width="720" alt="Layout Clássico"></p>
+
+### 2. Centralizado
+
+Capa grande no meio, com visualizador, título, tempo, controles e volume. À direita fica o painel **Fila / Playlists**:
+
+- **\\** mostra ou esconde o painel (sem ele, a coluna vai para o meio da tela);
+- **;** troca entre as abas **Fila** e **Playlists**;
+- em cima aparece de onde a fila veio (“tocando da playlist *Madrugada*”);
+- embaixo da fila ficam as suas playlists e as automáticas, com a quantidade de músicas e o botão **▶ ouvir**, que troca a fila pela playlist e começa a tocar. Clique nele ou use **Enter** na aba Playlists.
+
+<p align="center"><img src="../assets/capturas/tui-layout-centralizado.png" width="720" alt="Layout Centralizado com o painel Fila / Playlists"></p>
+
+### 3. Letra
+
+A letra em destaque, com a linha atual maior e em degradê; as outras se apagam até as bordas. **J K** escolhem uma linha e **Enter** pula para ela. As fontes são as mesmas da [letra](#letra).
+
+O tamanho dobrado usa o protocolo de texto do **Kitty 0.40 ou mais novo**. Nos outros terminais, e enquanto há um aviso ou uma janela aberta, a linha atual fica em negrito e degradê, no tamanho normal.
+
+<p align="center"><img src="../assets/capturas/tui-layout-letra.png" width="720" alt="Layout Letra"></p>
+
+### 4. Palco
+
+O visualizador ocupa quase a tela toda, com reflexo, e uma barra embaixo tem capa, título, tempo, controles e volume. **Shift+V** troca entre barras e ondas.
+
+<p align="center"><img src="../assets/capturas/tui-layout-palco.png" width="720" alt="Layout Palco"></p>
+
+### 5. Zen
+
+Só o céu, a capa, o nome da música e uma linha fina de tempo, sem abas nem rodapé. Todas as teclas continuam funcionando.
+
+<p align="center"><img src="../assets/capturas/tui-layout-zen.png" width="720" alt="Layout Zen"></p>
 
 ## Teclas
 
@@ -111,6 +156,8 @@ A ajuda (**?**) desenha o teclado com a função de cada tecla e uma cor por tip
 | **Shift+C** | Cor de destaque da capa | I |
 | **Shift+V** | Estilo do visualizador (barras / ondas) |  |
 | **Alt+V** | Ligar / desligar o visualizador |  |
+| **Shift+M** | Próximo layout de Tocando agora |  |
+| **\\** | Mostrar fila e playlists (liga / desliga) |  |
 | **Alt+M** | Modo compacto | F10 |
 | **Alt+←** | Tela anterior | Ctrl+← |
 | **Alt+→** | Próxima tela | Ctrl+→ |
@@ -133,6 +180,7 @@ A ajuda (**?**) desenha o teclado com a função de cada tecla e uma cor por tip
 | Campos de texto | **Ctrl+H** / **Ctrl+X** | apaga uma letra / limpa tudo |
 | Busca | **/** | volta ao campo; **Enter** vai para os resultados |
 | Letra | **J K** · **Enter** · **N** · **D** | escolhe a linha · pula para o trecho · volta a seguir a música · remove a letra guardada no app |
+| Tocando agora, Centralizado | **\\** · **;** · **↑ ↓** · **Enter** | abre/fecha o painel · troca de aba · escolhe · toca a música ou ouve a playlist |
 | Equalizador | **Enter** · **;** | liga/desliga · próxima predefinição (Shift+; volta) |
 | Equalizador | **← →** · **↑ ↓** · **Shift+↑ ↓** | escolhe a banda · 1 dB · 3 dB |
 | Equalizador | **D** · **Ctrl+S** · **Shift+D** | zera a banda · salva a predefinição · exclui uma sua |
@@ -145,23 +193,23 @@ A ajuda (**?**) desenha o teclado com a função de cada tecla e uma cor por tip
 |---|---|---|
 | Paleta em Ctrl+Espaço | **Alt+Espaço** | Ctrl+Espaço abre o launcher do Umbriel |
 
-As outras teclas não batem com os atalhos do Umbriel, do Noctalia nem do Kitty. Algumas teclas da 1.0 mudaram de função: **N/M** (agora ir à música atual / mudo), **C/V** (pausar / parar), **Z/X** (anterior / do início), **B** (próxima), **Shift+N**, **Shift+M**, **O**, **R**, **[ ]** e **0**. O que elas faziam está nas tabelas acima. Trocas feitas por você na 1.0 continuam no arquivo de configuração.
+As outras teclas não batem com os atalhos do Umbriel, do Noctalia nem do Kitty. Algumas teclas da 1.0 mudaram de função: **N/M** (agora ir à música atual / mudo), **C/V** (pausar / parar), **Z/X** (anterior / do início), **B** (próxima), **Shift+N**, **Shift+M** (agora o próximo layout), **O**, **R**, **[ ]** e **0**. O que elas faziam está nas tabelas acima. Trocas feitas por você na 1.0 continuam no arquivo de configuração.
 
 ### Teclado avançado
 
 **Ctrl+,** **Ctrl+.** e **Ctrl+;** só existem em terminais com o protocolo de teclado do Kitty, que o app liga sozinho. Nos outros (xterm, por exemplo), elas não chegam: use a paleta ou **F9 › Velocidade**. O `--diagnostico` diz se o seu terminal tem. No console sem interface (TTY), Shift, Ctrl e Alt com as setas também não chegam.
 
-**Mouse:** clique nas abas, nos botões, nas linhas (duplo clique toca), numa linha da letra, na barra de tempo, no volume e nas bandas do equalizador (dá para arrastar). A rodinha rola as listas.
+**Mouse:** clique nas abas, nos botões, nas linhas (duplo clique toca), numa linha da letra, no nome de um layout, em **▶ ouvir**, na barra de tempo, no volume e nas bandas do equalizador (dá para arrastar). A rodinha rola as listas.
 
 ## Paleta de comandos
 
-**Alt+Espaço** abre uma busca com todas as funções, telas, playlists, músicas e álbuns. Digite um pedaço do nome (sem se preocupar com acentos) e aperte **Enter**. Cada função mostra a tecla dela ao lado.
+**Alt+Espaço** abre uma busca com todas as funções, telas, playlists, músicas e álbuns. As funções incluem os cinco layouts e “Mostrar fila e playlists”. Digite um pedaço do nome (sem se preocupar com acentos) e aperte **Enter**. Cada função mostra a tecla dela ao lado.
 
 <p align="center"><img src="../assets/capturas/tui-paleta.png" width="720" alt="Paleta de comandos"></p>
 
 ## Letra
 
-**Ç** mostra a letra em **Tocando agora**, no lugar de “A seguir”. Se ela tiver tempos, a linha atual fica acesa e rola sozinha; **Enter** (ou um clique) pula para o trecho.
+**Ç** mostra a letra em **Tocando agora**, no lugar de “A seguir” no layout Clássico; nos outros, ele leva ao layout Letra e volta. Se ela tiver tempos, a linha atual fica acesa e rola sozinha; **Enter** (ou um clique) pula para o trecho.
 
 O app procura nesta ordem:
 
@@ -183,13 +231,19 @@ Funcionam linhas com várias marcas de tempo (`[00:10.00][01:20.00]refrão`) e `
 
 ## Modo compacto
 
-Capa, título, artista, visualizador, barra de tempo, controles e volume numa caixinha de até 78×12.
+Só o player, sem as telas. Ele escolhe a arrumação pelo formato da janela (uma célula do terminal tem mais ou menos o dobro de altura que de largura), e a capa acompanha o tamanho:
 
-- **Alt+M** (ou F10) liga e desliga.
+- **Em pé**, quando a janela é mais alta que larga (por exemplo, dividida ao lado de outra): tudo empilhado e centralizado. A capa ocupa cerca de 60% da largura, sem passar de 45% da altura. Embaixo dela vêm o visualizador com reflexo, o título, as etiquetas, o tempo, os controles e o volume. As teclas principais ficam fora da moldura e quebram a linha se precisar.
+- **Deitado**, quando é mais larga que alta: capa à esquerda e informações à direita, no meio da altura. Em janelas bem baixas fica só o essencial.
+
+Ele entra e sai assim:
+
+- **Alt+M** (ou F10) liga e desliga. Ligado assim, ele só sai com **Alt+M**.
 - Numa janela menor que **100×30** ele abre sozinho e some quando ela cresce; **Alt+M** mostra as telas mesmo assim.
 - Abaixo de **60×20** só existe o modo compacto (até 30×5). Dá para deixar um terminal pequeno num canto da tela só com ele.
 
-<p align="center"><img src="../assets/capturas/tui-mini.png" width="640" alt="Modo compacto"></p>
+<p align="center"><img src="../assets/capturas/tui-compacto-em-pe.png" width="360" alt="Modo compacto em pé"></p>
+<p align="center"><img src="../assets/capturas/tui-compacto-deitado.png" width="640" alt="Modo compacto deitado"></p>
 
 ## Fontes de música
 
@@ -271,11 +325,11 @@ Os dados são separados dos do app gráfico, então um não mexe no outro. As pl
 ## Instalar
 
 ```
-# Junto com o Sidera Música 1.3.1 (RPM): já vem o comando sidera-musica-tui e o atalho “Sidera Música (terminal)”
-sudo dnf install ./Sidera-Musica-1.3.1-x86_64.rpm
+# Junto com o Sidera Música 1.3.2 (RPM): já vem o comando sidera-musica-tui e o atalho “Sidera Música (terminal)”
+sudo dnf install ./Sidera-Musica-1.3.2-x86_64.rpm
 
 # Só a versão de terminal
-sudo dnf install ./sidera-musica-tui-1.1.0-1.x86_64.rpm
+sudo dnf install ./sidera-musica-tui-1.2.0-1.x86_64.rpm
 ```
 
 Dependências: `alsa-lib` e `fontconfig`. Recomendados: `google-noto-sans-symbols2-fonts` e `google-noto-sans-symbols-fonts` (símbolos), `gvfs-smb` (PCs da rede) e `libsecret` (senhas).
@@ -294,12 +348,21 @@ Para compilar, veja o [README do código](../sidera-musica-tui/README.md).
 | ![Editor de tags](../assets/capturas/tui-editor-tags.png) | ![Capa em meio-blocos](../assets/capturas/tui-meio-blocos.png) |
 | ![TTY (simulado)](../assets/capturas/tui-tty.png) | ![Aviso de compatibilidade](../assets/capturas/tui-compatibilidade.png) |
 | ![Escolha da capa](../assets/capturas/tui-configuracoes-capa.png) | ![Leitura cancelada](../assets/capturas/tui-cancelar-leitura.png) |
-| ![Modo compacto](../assets/capturas/tui-mini.png) | ![Modo compacto numa janela pequena](../assets/capturas/tui-mini-automatico.png) |
+| ![Layout Centralizado](../assets/capturas/tui-layout-centralizado.png) | ![Layout Letra](../assets/capturas/tui-layout-letra.png) |
+| ![Layout Palco](../assets/capturas/tui-layout-palco.png) | ![Layout Zen](../assets/capturas/tui-layout-zen.png) |
+| ![Modo compacto deitado](../assets/capturas/tui-compacto-deitado.png) | ![Modo compacto numa janela pequena](../assets/capturas/tui-mini-automatico.png) |
 | ![Paleta de comandos](../assets/capturas/tui-paleta.png) | ![Letra](../assets/capturas/tui-letra.png) |
 | ![Timer para dormir](../assets/capturas/tui-timer.png) | ![Troca de teclas com conflito](../assets/capturas/tui-teclas.png) |
 
 ## Versões
 
+- **1.2.0** — cinco layouts em Tocando agora (vem junto com o Sidera Música 1.3.2):
+  - Clássico, Centralizado, Letra, Palco e Zen, com **Shift+M**, no rodapé e na paleta; o app lembra o último;
+  - painel Fila / Playlists no Centralizado (**\\**), com “▶ ouvir” e o nome da playlist que está tocando;
+  - letra com a linha atual em tamanho dobrado (Kitty 0.40 ou mais novo);
+  - modo compacto em pé ou deitado, conforme o formato da janela, com a capa acompanhando o tamanho;
+  - F9 › Cores virou F9 › Aparência, com as opções de layout;
+  - capas pequenas crescem até o tamanho do quadro, e o reflexo das ondas mostra a onda inteira.
 - **1.1.0** — tudo pela parte de baixo do teclado (vem junto com o Sidera Música 1.3.1):
   - mapa de teclas novo, com Alt + letra para as telas; as teclas antigas sem conflito continuam como extra;
   - paleta de comandos (Alt+Espaço), letra sincronizada (Ç), timer para dormir (Alt+Z), mudo (M), só favoritas (Shift+F);

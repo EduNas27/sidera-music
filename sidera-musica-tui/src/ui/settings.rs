@@ -76,10 +76,17 @@ fn rows(app: &App) -> (Vec<Row>, Vec<String>) {
                 CorModo::Capa => "Cor da capa",
             };
             notes.push(format!("A cor da capa também liga e desliga com {}.", app.keys.label(Action::CorDaCapa)));
+            notes.push(format!("{} troca o layout de Tocando agora · {} mostra o painel.", app.keys.label(Action::ProximoLayout), app.keys.label(Action::PainelFila)));
+            if app.cfg.layout_lembrar {
+                notes.push("O layout padrão só vale com “Lembrar o último layout” desligado.".into());
+            }
             vec![
                 row("Cores", name, None),
                 row("Cor própria", app.cfg.cor_propria.clone(), Some(m == CorModo::Propria)),
                 row("Cor de destaque da capa", "", Some(m == CorModo::Capa)),
+                row("Layout padrão ao abrir", app.cfg.layout_padrao.nome(), None),
+                row("Lembrar o último layout", format!("agora: {}", app.layout.nome()), Some(app.cfg.layout_lembrar)),
+                row("Painel Fila / Playlists aberto", "no layout Centralizado", Some(app.cfg.painel_fila)),
             ]
         }
         2 => {
@@ -261,6 +268,13 @@ pub fn help(app: &mut App, f: &mut Frame, r: Rect) {
         row("→".into(), "Completar o nome de uma pasta"),
     ]);
     groups.push(vec![
+        title("TOCANDO AGORA · CENTRALIZADO"),
+        row(l(Action::PainelFila), "Abrir / fechar o painel"),
+        row(l(Action::AbaSeguinte), "Trocar entre Fila e Playlists"),
+        row("↑ ↓".into(), "Escolher a música ou a playlist"),
+        row(l(Action::Tocar), "Tocar a música / ▶ ouvir a playlist"),
+    ]);
+    groups.push(vec![
         title("COM A LETRA ABERTA"),
         row("↑ ↓".into(), "Escolher uma linha"),
         row(l(Action::Tocar), "Pular para o trecho"),
@@ -268,7 +282,7 @@ pub fn help(app: &mut App, f: &mut Frame, r: Rect) {
     ]);
     groups.push(vec![
         title("MOUSE"),
-        row("clique".into(), "Abas, itens, botões, tempo, volume, letra"),
+        row("clique".into(), "Abas, itens, botões, tempo, volume, letra, layout"),
         row("2 cliques".into(), "Tocar o item"),
         row("rodinha".into(), "Rolar as listas"),
         row("F9".into(), "Trocar qualquer tecla em Teclas"),

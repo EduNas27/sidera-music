@@ -105,6 +105,18 @@ fn setup() -> std::io::Result<Terminal<CrosstermBackend<std::io::Stdout>>> {
     Terminal::new(CrosstermBackend::new(stdout()))
 }
 
+/// O terminal desenha texto em tamanho dobrado (OSC 66, Kitty 0.40 ou mais novo)? Escreve um espaço
+/// dobrado e vê se o cursor andou duas colunas. Só pergunta a quem tem o teclado avançado.
+fn detect_texto_grande() -> bool {
+    if !TECLADO.load(Ordering::Relaxed) {
+        return false;
+    }
+    let _ = execute!(stdout(), crossterm::cursor::MoveTo(0, 0), crossterm::style::Print("\x1b]66;s=2; \x1b\\"));
+    let ok = crossterm::cursor::position().map(|p| p.0 == 2).unwrap_or(false);
+    let _ = execute!(stdout(), crossterm::terminal::Clear(crossterm::terminal::ClearType::All));
+    ok
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| matches!(a.as_str(), "--ajuda" | "--help" | "-h")) {
@@ -155,7 +167,9 @@ fn main() {
             std::process::exit(1);
         }
     };
+    let grande = detect_texto_grande();
     let mut app = app::App::new(report);
+    app.texto_grande = grande;
 
     loop {
         app.tick();

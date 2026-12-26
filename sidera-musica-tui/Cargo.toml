@@ -1,6 +1,6 @@
 [package]
 name = "sidera-musica-tui"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2024"
 description = "Sidera Música no terminal: player com biblioteca multi-fonte, equalizador, visualizador e MPRIS com capa"
 license = "MIT"

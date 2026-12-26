@@ -8,6 +8,8 @@ pub struct Queue {
     pub pos: Option<usize>,
     /// ordem original (para voltar quando o aleatório é desligado)
     pub original: Option<Vec<u64>>,
+    /// playlist de onde a fila veio ("auto:0" ou o id da playlist)
+    pub origem: Option<String>,
 }
 
 impl Queue {
@@ -47,6 +49,7 @@ impl Queue {
         self.items = self.pos.and_then(|p| antes.items.get(p).copied()).into_iter().collect();
         self.pos = if self.items.is_empty() { None } else { Some(0) };
         self.original = None;
+        self.origem = None;
         antes
     }
     /// Volta a fila de antes da limpeza; o que entrou depois vai para o fim.
@@ -69,6 +72,7 @@ impl Queue {
         self.items = antes.items;
         self.items.extend(novos);
         self.original = antes.original;
+        self.origem = antes.origem;
     }
 }
 
@@ -131,7 +135,7 @@ mod tests {
     use super::*;
 
     fn fila(items: &[u64], pos: usize) -> Queue {
-        Queue { items: items.to_vec(), pos: Some(pos), original: None }
+        Queue { items: items.to_vec(), pos: Some(pos), ..Default::default() }
     }
     fn item(t: &str) -> Item {
         Item { path: format!("/m/{t}.mp3").into(), title: t.into(), artist: "A".into(), album: "B".into(), duration: 1.0 }

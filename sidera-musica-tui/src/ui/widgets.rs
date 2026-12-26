@@ -1,7 +1,7 @@
 // Peças do visual: texto em degradê, painéis com moldura arredondada em degradê, pílulas,
 // teclinhas, barra de tempo, volume em degraus, visualizador e miniaturas em meio-blocos.
 use crate::theme::{self, Palette, Rgb};
-use ratatui::buffer::Buffer;
+use ratatui::buffer::{Buffer, CellDiffOption};
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -39,6 +39,25 @@ pub fn fit(s: &str, max: usize) -> String {
         w += cw;
     }
     out.push('…');
+    out
+}
+
+/// Quebra um texto em linhas de até `w` colunas.
+pub fn wrap(lines: &[String], w: usize) -> Vec<String> {
+    let mut out = vec![];
+    for l in lines {
+        let mut cur = String::new();
+        for word in l.split(' ') {
+            if !cur.is_empty() && cur.width() + 1 + word.width() > w {
+                out.push(std::mem::take(&mut cur));
+            }
+            if !cur.is_empty() {
+                cur.push(' ');
+            }
+            cur.push_str(word);
+        }
+        out.push(cur);
+    }
     out
 }
 
@@ -215,18 +234,21 @@ fn viz_color(p: &Palette, t: f32) -> Rgb {
 }
 
 /// Barras subindo a partir da base de `r`, mais um reflexo espelhado que vai sumindo em `refl`.
-pub fn viz_bars(buf: &mut Buffer, r: Rect, refl: Rect, bars: &[f32], p: &Palette, gap: bool) {
+/// `larg` e `vao`: colunas de cada barra e entre elas.
+pub fn viz_bars(buf: &mut Buffer, r: Rect, refl: Rect, bars: &[f32], p: &Palette, larg: u16, vao: u16) {
     if r.width == 0 || r.height == 0 || bars.is_empty() {
         return;
     }
-    let step = if gap { 2 } else { 1 };
-    let n = (r.width as usize).div_ceil(step);
+    let step = larg + vao;
+    let n = (r.width + vao) as usize / step as usize;
+    if n == 0 {
+        return;
+    }
+    // o que sobra dos lados fica igual
+    let x0 = r.x + (r.width + vao - n as u16 * step) / 2;
     let h = r.height as f32;
     for i in 0..n {
-        let x = r.x + (i * step) as u16;
-        if x >= r.right() {
-            break;
-        }
+        let x = x0 + i as u16 * step;
         let v = bars[i * bars.len() / n].clamp(0.0, 1.0);
         let total = v * h * 8.0;
         for row in 0..r.height {
@@ -237,7 +259,9 @@ pub fn viz_bars(buf: &mut Buffer, r: Rect, refl: Rect, bars: &[f32], p: &Palette
             }
             let k = (filled.min(8.0)).round() as usize;
             let t = (row as f32 + 0.5) / h;
-            buf[(x, y)].set_symbol(EIGHTHS[k]).set_fg(viz_color(p, t).c());
+            for xx in x..x + larg {
+                buf[(xx, y)].set_symbol(EIGHTHS[k]).set_fg(viz_color(p, t).c());
+            }
         }
         // reflexo
         for row in 0..refl.height {
@@ -249,7 +273,9 @@ pub fn viz_bars(buf: &mut Buffer, r: Rect, refl: Rect, bars: &[f32], p: &Palette
             let fade = 0.62 + 0.3 * (row as f32 / refl.height.max(1) as f32);
             let c = viz_color(p, (row as f32 + 0.5) / h).mix(theme::BG, fade);
             let sym = if filled >= 8.0 { "█" } else if filled >= 4.0 { "▀" } else { "▔" };
-            buf[(x, y)].set_symbol(sym).set_fg(c.c());
+            for xx in x..x + larg {
+                buf[(xx, y)].set_symbol(sym).set_fg(c.c());
+            }
         }
     }
 }
@@ -259,20 +285,25 @@ pub fn viz_wave(buf: &mut Buffer, r: Rect, refl: Rect, wave: &[(f32, f32)], p: &
     if r.width == 0 || r.height == 0 || wave.is_empty() {
         return;
     }
+    onda(buf, r, wave, false, |y| viz_color(p, 0.25 + (1.0 - y) * 0.6));
+    // reflexo: a onda toda espelhada, achatada em `refl` e se apagando
+    if refl.height > 0 {
+        onda(buf, refl, wave, true, |y| viz_color(p, 0.25 + y * 0.6).mix(theme::BG, 0.62 + 0.3 * y));
+    }
+}
+
+/// Linha da onda em pontos braille dentro de `r`; `vira` espelha na vertical. `cor` recebe a altura (0 em cima).
+fn onda(buf: &mut Buffer, r: Rect, wave: &[(f32, f32)], vira: bool, cor: impl Fn(f32) -> Rgb) {
     let (w, h) = (r.width as usize * 2, r.height as usize * 4);
     let mut dots = vec![0u8; r.width as usize * r.height as usize];
     let to_y = |v: f32| (((1.0 - v.clamp(-1.0, 1.0)) / 2.0) * (h - 1) as f32).round() as usize;
     let spans: Vec<(usize, usize)> = (0..w)
         .map(|i| {
             let (lo, hi) = wave[i * wave.len() / w];
-            (to_y(hi), to_y(lo))
+            if vira { (to_y(-lo), to_y(-hi)) } else { (to_y(hi), to_y(lo)) }
         })
         .collect();
-    let set = |dots: &mut Vec<u8>, x: usize, y: usize| {
-        let bits = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
-        let i = (y / 4) * r.width as usize + x / 2;
-        dots[i] |= bits[y % 4][x % 2];
-    };
+    let bits = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
     for x in 0..w {
         // liga com a coluna seguinte para a linha não ter buracos
         let (mut a, mut b) = spans[x];
@@ -282,44 +313,14 @@ pub fn viz_wave(buf: &mut Buffer, r: Rect, refl: Rect, wave: &[(f32, f32)], p: &
             b = b.max(na);
         }
         for y in a..=b.min(h - 1) {
-            set(&mut dots, x, y);
+            dots[(y / 4) * r.width as usize + x / 2] |= bits[y % 4][x % 2];
         }
     }
-    for cy in 0..r.height as usize {
-        for cx in 0..r.width as usize {
-            let d = dots[cy * r.width as usize + cx];
-            if d == 0 {
-                continue;
-            }
-            let ch = char::from_u32(0x2800 + d as u32).unwrap_or(' ');
-            let t = 1.0 - (cy as f32 + 0.5) / r.height as f32;
-            let mut b = [0u8; 4];
-            buf[(r.x + cx as u16, r.y + cy as u16)].set_symbol(ch.encode_utf8(&mut b)).set_fg(viz_color(p, 0.25 + t * 0.6).c());
-        }
-    }
-    // reflexo: a metade de baixo espelhada, bem apagada
-    for row in 0..refl.height.min(r.height) as usize {
-        let src = r.height as usize - 1 - row;
-        for cx in 0..r.width as usize {
-            let d = dots[src * r.width as usize + cx];
-            if d == 0 {
-                continue;
-            }
-            // espelha os pontos na vertical
-            let mut m = 0u32;
-            let rows = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
-            for (ry, pair) in rows.iter().enumerate() {
-                for (rx, bit) in pair.iter().enumerate() {
-                    if d & bit != 0 {
-                        m |= rows[3 - ry][rx] as u32;
-                    }
-                }
-            }
-            let ch = char::from_u32(0x2800 + m).unwrap_or(' ');
-            let fade = 0.65 + 0.3 * row as f32 / refl.height.max(1) as f32;
-            let mut b = [0u8; 4];
-            buf[(refl.x + cx as u16, refl.y + row as u16)].set_symbol(ch.encode_utf8(&mut b)).set_fg(p.accent2.mix(theme::BG, fade).c());
-        }
+    for (i, d) in dots.iter().enumerate().filter(|(_, d)| **d != 0) {
+        let (cx, cy) = (i % r.width as usize, i / r.width as usize);
+        let ch = char::from_u32(0x2800 + *d as u32).unwrap_or(' ');
+        let mut b = [0u8; 4];
+        buf[(r.x + cx as u16, r.y + cy as u16)].set_symbol(ch.encode_utf8(&mut b)).set_fg(cor((cy as f32 + 0.5) / r.height as f32).c());
     }
 }
 
@@ -384,6 +385,36 @@ pub fn glow(buf: &mut Buffer, r: Rect, clip: Rect, p: &Palette, rings: u16) {
             cell.set_bg(base.mix(p.grad2(t), a).c());
         }
     }
+}
+
+/// Texto em tamanho dobrado (2 colunas × 2 linhas por letra), com o protocolo de texto do Kitty
+/// (OSC 66). Só para letras de uma coluna; veja `cabe_grande`.
+pub fn put_grande(buf: &mut Buffer, x: u16, y: u16, s: &str, f: impl Fn(f32) -> Rgb) {
+    let n = s.chars().count().max(2) - 1;
+    for (i, c) in s.chars().enumerate() {
+        let cx = x + i as u16 * 2;
+        if cx + 1 >= buf.area.right() || y + 1 >= buf.area.bottom() {
+            continue;
+        }
+        if c == ' ' {
+            // sem estrelas do céu entre as palavras
+            for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                buf[(cx + dx, y + dy)].set_symbol(" ");
+            }
+            continue;
+        }
+        let cell = &mut buf[(cx, y)];
+        cell.set_symbol(&format!("\x1b]66;s=2;{c}\x1b\\")).set_fg(f(i as f32 / n as f32).c());
+        cell.modifier.insert(Modifier::BOLD);
+        cell.set_diff_option(CellDiffOption::ForcedWidth(std::num::NonZeroU16::new(2).unwrap()));
+        // as outras três células são cobertas pela letra: o ratatui não pode escrever nelas
+        for (dx, dy) in [(1, 0), (0, 1), (1, 1)] {
+            buf[(cx + dx, y + dy)].set_symbol(" ").set_diff_option(CellDiffOption::Skip);
+        }
+    }
+}
+pub fn cabe_grande(s: &str) -> bool {
+    s.chars().all(|c| !c.is_control() && unicode_width::UnicodeWidthChar::width(c) == Some(1))
 }
 
 /// Número em círculo ①②③…

@@ -22,9 +22,9 @@ Não há outra dependência do sistema: o áudio sai pelo PulseAudio/PipeWire (p
 ```
 # RPM só da versão de terminal (precisa do cargo-generate-rpm: cargo install cargo-generate-rpm)
 cargo build --release && cargo generate-rpm
-# → target/generate-rpm/sidera-musica-tui-1.1.0-1.x86_64.rpm
+# → target/generate-rpm/sidera-musica-tui-1.2.0-1.x86_64.rpm
 
-# Junto com o app gráfico (Sidera Música 1.3.1): na raiz do repositório
+# Junto com o app gráfico (Sidera Música 1.3.2): na raiz do repositório
 npm run dist:rpm      # compila a TUI, põe o binário em resources/ e cria o link /usr/bin/sidera-musica-tui
 ```
 
@@ -54,7 +54,7 @@ npm run dist:rpm      # compila a TUI, põe o binário em resources/ e cria o li
 | `audio/mod.rs` | motor: Symphonia → velocidade → ReplayGain → crossfade/gapless → equalizador → cpal |
 | `audio/dsp.rs` | equalizador de 10 bandas (biquads) e predefinições |
 | `audio/viz.rs` | FFT do visualizador (rustfft) |
-| `ui/` | as telas (`now`, `lyrics`, `mini`, `library`, `lists`, `stats`, `eq`, `settings`, `modal`, `gate`), o desenho do teclado (`keyboard`) e os desenhos comuns (`widgets`) |
+| `ui/` | as telas (`now` com os 5 layouts, `lyrics`, `mini` em pé e deitado, `library`, `lists`, `stats`, `eq`, `settings`, `modal`, `gate`), as peças do player (`player`), o desenho do teclado (`keyboard`) e os desenhos comuns (`widgets`) |
 
 ## Bibliotecas
 

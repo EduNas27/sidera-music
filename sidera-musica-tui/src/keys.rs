@@ -75,6 +75,8 @@ pub enum Action {
     TelaAnterior,
     TelaSeguinte,
     MiniPlayer,
+    ProximoLayout,
+    PainelFila,
 }
 
 /// Tipo da função: dá a cor no desenho do teclado e o grupo em F9 › Teclas.
@@ -170,6 +172,8 @@ const DEFS: &[Def] = &[
     d(Visualizador, "Estilo do visualizador (barras / ondas)", "visual", Tela, &["V"]),
     d(VisualizadorLigado, "Ligar / desligar o visualizador", "visual", Tela, &["alt+v"]),
     d(MiniPlayer, "Modo compacto", "comp.", Tela, &["alt+m", "F10"]),
+    d(ProximoLayout, "Próximo layout de Tocando agora", "layout", Tela, &["M"]),
+    d(PainelFila, "Mostrar fila e playlists (liga / desliga)", "fila", Tela, &["\\"]),
     d(TelaAnterior, "Tela anterior", "tela ←", Tela, &["alt+Left", "ctrl+Left"]),
     d(TelaSeguinte, "Próxima tela", "tela →", Tela, &["alt+Right", "ctrl+Right"]),
     d(Fila, "Tela: Fila", "fila", Tela, &["alt+f", "F2", "2"]),
@@ -416,6 +420,10 @@ impl KeyMap {
             .map(|k| pretty(k))
             .unwrap_or_else(|| "—".into())
     }
+    /// Como está escrito na tecla ("?" em vez de "Shift+/"), para lugares com pouco espaço.
+    pub fn label_curta(&self, a: Action) -> String {
+        self.keys_of(a).first().filter(|k| k.chars().count() == 1 && !k.chars().all(char::is_alphabetic)).cloned().unwrap_or_else(|| self.label(a))
+    }
     pub fn all_labels(&self, a: Action) -> String {
         let v: Vec<String> = self.keys_of(a).iter().map(|k| pretty(k)).collect();
         if v.is_empty() { "—".into() } else { v.join("  ") }
@@ -537,6 +545,7 @@ mod tests {
             ("alt+f", Fila), ("alt+b", Biblioteca), ("alt+a", TocandoAgora), ("alt+l", Playlists), ("alt+h", Estatisticas),
             ("alt+g", Equalizador), ("alt+c", Configuracoes), ("alt+Left", TelaAnterior), ("alt+Right", TelaSeguinte),
             ("alt+v", VisualizadorLigado), ("alt+m", MiniPlayer), ("alt+z", Timer),
+            ("M", ProximoLayout), ("\\", PainelFila),
         ] {
             assert_eq!(km.action(k), Some(a), "{k}");
         }
@@ -558,6 +567,8 @@ mod tests {
         assert_eq!(pretty("g g"), "G G");
         assert_eq!(pretty("z"), "Z");
         assert_eq!(pretty("S"), "Shift+S");
+        assert_eq!(pretty("M"), "Shift+M");
+        assert_eq!(pretty("\\"), "\\");
         assert_eq!(pretty("<"), "Shift+,");
         assert_eq!(pretty("ctrl+;"), "Ctrl+;");
         assert_eq!(pretty("+"), "+");

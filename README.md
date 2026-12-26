@@ -52,7 +52,7 @@ que leva a capa e os controles para o painel de mídia do Noctalia.
 ### ✦ Comece em 3 comandos
 
 ```sh
-sudo dnf install ./Sidera-Musica-1.3.1-x86_64.rpm
+sudo dnf install ./Sidera-Musica-1.3.2-x86_64.rpm
 # abra pelo launcher: Ctrl+Espaço → "Sidera Música"
 # na tela "Bem-vindo ao Sidera Música", marque a sua pasta de músicas
 ```
@@ -66,6 +66,7 @@ Depois, é só abrir e escolher a pasta. Detalhes por distro em [Instalação](#
 ## Sumário
 
 - [Documentação](#documentação)
+- [No terminal: Sidera Música TUI](#no-terminal-sidera-música-tui)
 - [Instalação](#instalação)
 - [Atalhos principais](#atalhos-principais)
 - [App Sidera Música](#app-sidera-música)
@@ -105,6 +106,20 @@ precisa do restante do tema para tocar.
 
 <p align="center"><img src="assets/readme/divisoria.svg" width="100%" alt=""></p>
 
+## No terminal: Sidera Música TUI
+
+O mesmo player dentro do terminal, com biblioteca, fila, playlists, equalizador, letra sincronizada e
+visualizador. Vem no RPM do app e abre com `sidera-musica-tui`; há também um RPM só dele. O melhor
+terminal para ele é o Kitty, que mostra a capa como imagem.
+
+![Layout Centralizado, com a fila e as playlists](assets/capturas/tui-layout-centralizado.png)
+
+| Letra | Palco |
+|---|---|
+| ![Layout Letra](assets/capturas/tui-layout-letra.png) | ![Layout Palco](assets/capturas/tui-layout-palco.png) |
+
+**[Manual](docs/manual-sidera-musica-tui.md)**, passo a passo · **[Guia](docs/sidera-musica-tui.md)**, com todas as teclas
+
 ## Instalação
 
 Requisitos: uma sessão Wayland (o app abre direto nela). Com o Noctalia, o painel de mídia mostra a
@@ -115,7 +130,7 @@ capa e os controles pelo MPRIS. O RPM puxa as dependências sozinho e o AppImage
 Baixe o RPM na aba [Releases](https://github.com/EduNas27/sidera-music/releases) e instale:
 
 ```sh
-sudo dnf install ./Sidera-Musica-1.3.1-x86_64.rpm
+sudo dnf install ./Sidera-Musica-1.3.2-x86_64.rpm
 ```
 
 Testado no Fedora 45. O pacote instala em `/opt/Sidera Música`, cria o atalho no launcher e traz as
@@ -308,7 +323,7 @@ mais ouvidos**. Tudo fica só neste computador, e **Apagar histórico** limpa tu
 | `src/renderer/fonts/` | Outfit (300, 400, 500, 600) embutida no app |
 | `scripts/afterPack.js` | Passo depois do empacotamento |
 | `sidera-musica-tui/` | A versão de terminal, em Rust ([README do código](sidera-musica-tui/README.md)) |
-| `docs/` | Guia da versão de terminal e pendências |
+| `docs/` | Manual e guia da versão de terminal, pendências |
 | `build/linux/` | Atalho e scripts do RPM para a versão de terminal |
 | `build/` e `src/icon.png` | Ícone do app |
 | `assets/branding/` | Ícone do Sidera Música e logo da EduNasc |
@@ -338,6 +353,7 @@ Só por versão; o detalhe de cada mudança está no `git log`. Para voltar uma 
 
 | Versão | Mudança | Onde na interface | Como desfazer |
 |---|---|---|---|
+| 1.3.2 | Traz o **Sidera Música TUI 1.2.0**: cinco layouts em Tocando agora (Clássico, Centralizado, Letra, Palco e Zen), painel Fila / Playlists e modo compacto em pé ou deitado; [manual](docs/manual-sidera-musica-tui.md). O app gráfico não mudou | `sidera-musica-tui`, tecla Shift+M | Voltar para a 1.3.1 |
 | 1.3.1 | Traz o **Sidera Música TUI 1.1.0**: tudo pela parte de baixo do teclado, paleta de comandos, letra sincronizada, timer para dormir e desfazer. O app gráfico não mudou | Comando `sidera-musica-tui` | Voltar para a 1.3.0 |
 | 1.3.0 | Vem junto o **Sidera Música TUI**, a versão de terminal, com comando e atalho próprios | Comando `sidera-musica-tui` | Voltar para a 1.2.1 |
 | 1.2.1 | O app abre **uma vez só**: abrir de novo pelo launcher traz a janela da bandeja, e o painel de mídia deixa de mostrar a música errada | Bandeja e painel de mídia | Voltar para a 1.2.0 |

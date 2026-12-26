@@ -6,6 +6,12 @@ pub fn home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
 }
 
+/// Nos testes tudo vai para uma pasta temporária, nunca para os dados de verdade.
+#[cfg(test)]
+fn xdg(var: &str, _fallback: &[&str]) -> PathBuf {
+    std::env::temp_dir().join(format!("sidera-tui-teste-{}", std::process::id())).join(var)
+}
+#[cfg(not(test))]
 fn xdg(var: &str, fallback: &[&str]) -> PathBuf {
     match std::env::var_os(var) {
         Some(v) if !v.is_empty() => PathBuf::from(v),

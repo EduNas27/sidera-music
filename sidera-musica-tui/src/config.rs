@@ -80,6 +80,36 @@ pub enum Repetir {
     Uma,
 }
 
+/// Arrumação da tela Tocando agora (Shift+M).
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum Layout {
+    #[default]
+    Classico,
+    Centralizado,
+    Letra,
+    Palco,
+    Zen,
+}
+impl Layout {
+    pub const TODOS: [Layout; 5] = [Layout::Classico, Layout::Centralizado, Layout::Letra, Layout::Palco, Layout::Zen];
+    pub fn nome(self) -> &'static str {
+        match self {
+            Layout::Classico => "Clássico",
+            Layout::Centralizado => "Centralizado",
+            Layout::Letra => "Letra",
+            Layout::Palco => "Palco",
+            Layout::Zen => "Zen",
+        }
+    }
+    /// O próximo do ciclo (ou o anterior, com −1).
+    pub fn passo(self, d: isize) -> Layout {
+        let n = Self::TODOS.len() as isize;
+        let i = Self::TODOS.iter().position(|l| *l == self).unwrap_or(0) as isize;
+        Self::TODOS[(i + d).rem_euclid(n) as usize]
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Eq {
     pub ligado: bool,
@@ -105,6 +135,13 @@ pub struct Config {
     /// mostra a letra em Tocando agora, no lugar de "A seguir"
     pub letra: bool,
     pub capa: Capa,
+    /// layout de Tocando agora ao abrir (quando não é para lembrar o último)
+    pub layout_padrao: Layout,
+    pub layout_lembrar: bool,
+    /// o último usado
+    pub layout_ultimo: Option<Layout>,
+    /// painel Fila / Playlists aberto no layout Centralizado
+    pub painel_fila: bool,
     /// 0 = sem pausa; 1 a 12 = crossfade em segundos
     pub crossfade: u8,
     pub replaygain: Rg,
@@ -134,6 +171,10 @@ impl Default for Config {
             visualizador_ligado: true,
             letra: false,
             capa: Capa::Automatica,
+            layout_padrao: Layout::Classico,
+            layout_lembrar: true,
+            layout_ultimo: None,
+            painel_fila: true,
             crossfade: 0,
             replaygain: Rg::Desligado,
             velocidade: 1.0,
@@ -168,6 +209,10 @@ pub fn path() -> PathBuf {
 }
 
 impl Config {
+    /// O layout com que Tocando agora abre.
+    pub fn layout_inicial(&self) -> Layout {
+        self.layout_ultimo.filter(|_| self.layout_lembrar).unwrap_or(self.layout_padrao)
+    }
     pub fn load() -> Config {
         let p = path();
         let mut c: Config = match std::fs::read_to_string(&p).map(|s| toml::from_str(&s)) {
@@ -228,6 +273,20 @@ mod tests {
         assert_eq!(d.teclas.len(), 1);
         assert_eq!(d.teclas[&Action::Mudo], vec!["n".to_string()]);
         assert!(d.visualizador_ligado);
+    }
+    #[test]
+    fn lembra_o_ultimo_layout() {
+        // arquivo de uma versão sem layouts: abre no Clássico e lembra por padrão
+        let c: Config = toml::from_str("volume = 0.3\n").unwrap();
+        assert!(c.layout_lembrar);
+        assert_eq!(c.layout_inicial(), Layout::Classico);
+        let mut c = Config { layout_padrao: Layout::Palco, ..Default::default() };
+        assert_eq!(c.layout_inicial(), Layout::Palco); // ainda não usou nenhum
+        c.layout_ultimo = Some(Layout::Zen);
+        let mut d: Config = toml::from_str(&toml::to_string_pretty(&c).unwrap()).unwrap();
+        assert_eq!(d.layout_inicial(), Layout::Zen);
+        d.layout_lembrar = false;
+        assert_eq!(d.layout_inicial(), Layout::Palco);
     }
     #[test]
     fn mapa_inteiro_vai_e_volta() {

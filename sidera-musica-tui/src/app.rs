@@ -1,7 +1,7 @@
 // Estado do app: biblioteca, fila, tocador, playlists, estatísticas e o que cada tela mostra.
 use crate::audio::{self, Cmd, NextTrack, Player};
 use crate::compat::{Dep, Report};
-use crate::config::{Config, CorModo, Repetir, Source};
+use crate::config::{Config, CorModo, Layout, Repetir, Source};
 use crate::keys::{Action, KeyMap};
 use crate::library::{self, ScanEvent, Scanner, SourceStatus, Track};
 use crate::libview::{self, Node, NodeKey, Row};
@@ -72,6 +72,18 @@ pub enum Hit {
     Btn(Btn),
     ModalRow(usize),
     ModalBtn(usize),
+    /// nome do layout no rodapé de Tocando agora
+    Layout(Layout),
+    /// painel Fila / Playlists: aba, linha de playlist e botão "▶ ouvir"
+    PainelAba(Aba),
+    PainelPl(usize),
+    Ouvir(usize),
+}
+/// Abas do painel do layout Centralizado.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aba {
+    Fila,
+    Playlists,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Btn {
@@ -157,6 +169,7 @@ pub enum Modal {
 #[derive(Clone, Debug, PartialEq)]
 pub enum PaletteRow {
     Funcao(Action),
+    Layout(Layout),
     Musica(usize),
     Album(NodeKey, String, String),
     Artista(NodeKey, String),
@@ -279,6 +292,20 @@ pub struct App {
     /// janela pequena demais para as telas: mini player automático
     pub mini_auto: bool,
     pub dirty_lib: bool,
+    // Tocando agora
+    pub layout: Layout,
+    /// de onde a tecla Ç veio, para voltar
+    layout_antes: Layout,
+    pub painel_aba: Aba,
+    /// playlist selecionada no painel (posição em `painel_playlists`)
+    pub painel_sel: usize,
+    pub painel_scroll: usize,
+    /// posição da fila que o painel já mostrou (para acompanhar a música)
+    pub painel_pos: Option<usize>,
+    /// quantas músicas há em cada playlist automática (contar a cada quadro pesaria)
+    contagem: Option<(Instant, usize, [usize; AUTO_PLAYLISTS.len()])>,
+    /// o terminal desenha letras em tamanho dobrado (protocolo de texto do Kitty)
+    pub texto_grande: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -300,13 +327,35 @@ pub const AUTO_PLAYLISTS: [(&str, &str); 5] = [
 impl App {
     pub fn new(report: Report) -> App {
         let cfg = Config::load();
-        let keys = KeyMap::new(&cfg.teclas);
         let player = Player::start(cfg.saida.clone());
-        let mpris = mpris::start();
+        let mut app = App::com(cfg, report, player, mpris::start());
+        app.apply_audio_settings();
+        app.player.send(Cmd::ListDevices);
+        app.update_palette();
+        let sig = app.report.signature();
+        if !sig.is_empty() && app.cfg.compat_lembrar != sig {
+            app.gate = Some(Gate::Compat);
+        }
+        if !app.cfg.primeira_abertura_feita {
+            let cands = library::music_candidates();
+            app.modal = Some(Modal::FirstRun { cands: cands.into_iter().map(|p| (p, true)).collect(), sel: 0 });
+        } else {
+            app.rescan();
+        }
+        let _ = app.mpris.tx.send(Update::Volume(app.cfg.volume));
+        let _ = app.mpris.tx.send(Update::Shuffle(app.cfg.aleatorio));
+        let _ = app.mpris.tx.send(Update::Loop(loop_name(app.cfg.repetir)));
+        app
+    }
+
+    /// Monta o estado, sem ligar nada.
+    fn com(cfg: Config, report: Report, player: Player, mpris: Mpris) -> App {
+        let keys = KeyMap::new(&cfg.teclas);
+        let layout = cfg.layout_inicial();
         let (stx, srx) = unbounded();
         let (jtx, jrx) = unbounded();
         let render = report.render();
-        let mut app = App {
+        App {
             keys,
             player,
             mpris,
@@ -389,25 +438,84 @@ impl App {
             mini_sozinho: false,
             mini_auto: false,
             dirty_lib: true,
+            layout,
+            layout_antes: if layout == Layout::Letra { Layout::Classico } else { layout },
+            painel_aba: Aba::Fila,
+            painel_sel: 0,
+            painel_scroll: 0,
+            painel_pos: None,
+            contagem: None,
+            texto_grande: false,
             cfg,
-        };
-        app.apply_audio_settings();
-        app.player.send(Cmd::ListDevices);
-        app.update_palette();
-        let sig = app.report.signature();
-        if !sig.is_empty() && app.cfg.compat_lembrar != sig {
-            app.gate = Some(Gate::Compat);
         }
-        if !app.cfg.primeira_abertura_feita {
-            let cands = library::music_candidates();
-            app.modal = Some(Modal::FirstRun { cands: cands.into_iter().map(|p| (p, true)).collect(), sel: 0 });
-        } else {
-            app.rescan();
+    }
+
+    // ---------- Tocando agora: layouts e painel ----------
+    /// Troca o layout e guarda como o último usado.
+    pub fn set_layout(&mut self, l: Layout) {
+        if self.layout == l {
+            return;
         }
-        let _ = app.mpris.tx.send(Update::Volume(app.cfg.volume));
-        let _ = app.mpris.tx.send(Update::Shuffle(app.cfg.aleatorio));
-        let _ = app.mpris.tx.send(Update::Loop(loop_name(app.cfg.repetir)));
-        app
+        if l == Layout::Letra {
+            self.layout_antes = self.layout;
+        }
+        self.layout = l;
+        self.cfg.layout_ultimo = Some(l);
+        self.save_cfg();
+    }
+    /// Tecla Ç: no Clássico a letra entra no lugar de "A seguir"; nos outros, vai e volta do layout Letra.
+    pub fn alterna_letra(&mut self) {
+        match self.layout {
+            Layout::Classico => {
+                self.cfg.letra = !self.cfg.letra;
+                self.save_cfg();
+            }
+            Layout::Letra => self.set_layout(self.layout_antes),
+            _ => self.set_layout(Layout::Letra),
+        }
+    }
+    /// O painel Fila / Playlists está na tela (e as setas andam nele)?
+    pub fn painel_aberto(&self) -> bool {
+        self.screen == Screen::Tocando && self.layout == Layout::Centralizado && self.cfg.painel_fila
+    }
+    /// Playlists do painel: primeiro as do usuário, depois as automáticas.
+    pub fn painel_playlists(&self) -> Vec<usize> {
+        (AUTO_PLAYLISTS.len()..self.pl_count()).chain(0..AUTO_PLAYLISTS.len()).collect()
+    }
+    /// Quantas músicas a playlist tem. As automáticas são recontadas a cada 2 s.
+    pub fn pl_len(&mut self, idx: usize) -> usize {
+        if let Some(u) = idx.checked_sub(AUTO_PLAYLISTS.len()) {
+            return self.store.playlists.get(u).map(|p| p.items.len()).unwrap_or(0);
+        }
+        let marca = self.tracks.len() * 31 + self.favorites.len();
+        if !self.contagem.is_some_and(|(t, m, _)| m == marca && t.elapsed() < Duration::from_secs(2)) {
+            let n = std::array::from_fn(|i| self.pl_tracks(i).len());
+            self.contagem = Some((Instant::now(), marca, n));
+        }
+        self.contagem.map(|c| c.2[idx]).unwrap_or(0)
+    }
+    fn pl_id(&self, idx: usize) -> Option<String> {
+        match idx.checked_sub(AUTO_PLAYLISTS.len()) {
+            None => Some(format!("auto:{idx}")),
+            Some(u) => self.store.playlists.get(u).map(|p| p.id.clone()),
+        }
+    }
+    /// Nome da playlist de onde a fila veio.
+    pub fn fila_de(&self) -> Option<String> {
+        let id = self.queue.origem.as_deref()?;
+        (0..self.pl_count()).find(|&i| self.pl_id(i).as_deref() == Some(id)).map(|i| self.pl_name(i))
+    }
+    /// Troca a fila pela playlist e toca a partir de uma música dela.
+    pub fn play_playlist(&mut self, idx: usize, start: usize) {
+        let t: Vec<usize> = self.pl_tracks(idx).into_iter().filter_map(|x| x.0).collect();
+        if t.is_empty() {
+            self.toast(format!("“{}” não tem músicas para tocar", self.pl_name(idx)));
+            return;
+        }
+        self.play_indices(&t, start);
+        self.queue.origem = self.pl_id(idx);
+        self.q_sel = self.queue.pos.unwrap_or(0);
+        self.painel_pos = self.queue.pos;
     }
 
     pub fn toast(&mut self, s: impl Into<String>) {
@@ -768,6 +876,7 @@ impl App {
         }
         let start = start.min(ids.len() - 1);
         self.queue.original = None;
+        self.queue.origem = None;
         if self.cfg.aleatorio {
             let first = ids[start];
             let mut rest: Vec<u64> = ids.iter().copied().enumerate().filter(|(i, _)| *i != start).map(|x| x.1).collect();
@@ -1015,7 +1124,11 @@ impl App {
     }
     /// A letra está na tela (e as setas andam nela)?
     pub fn letra_aberta(&self) -> bool {
-        self.screen == Screen::Tocando && self.cfg.letra && self.now.is_some()
+        self.screen == Screen::Tocando && self.layout_com_letra() && self.now.is_some()
+    }
+    /// O layout atual mostra a letra?
+    pub fn layout_com_letra(&self) -> bool {
+        self.layout == Layout::Letra || (self.layout == Layout::Classico && self.cfg.letra)
     }
     /// Linha em destaque: a escolhida com ↑↓ ou, sem escolha, a que está sendo cantada.
     pub fn letra_linha(&self) -> Option<usize> {
@@ -1118,6 +1231,7 @@ impl App {
         if self.queue.pos.is_none() {
             self.queue.items = ids;
             self.queue.pos = Some(0);
+            self.queue.origem = None;
             self.load_current(true);
             return;
         }
@@ -1542,6 +1656,53 @@ pub fn shuffle<T>(v: &mut [T]) {
         s ^= s << 17;
         let j = (s % (i as u64 + 1)) as usize;
         v.swap(i, j);
+    }
+}
+
+#[cfg(test)]
+impl App {
+    /// App com 6 músicas, sem som, sem MPRIS e sem ler nem gravar os dados de verdade.
+    pub fn teste() -> (App, Receiver<Cmd>) {
+        let report = Report {
+            term: "xterm-kitty".into(),
+            tty: false,
+            truecolor: true,
+            utf8: true,
+            image: crate::compat::Image::Kitty,
+            keyboard: true,
+            missing_symbols: Some(vec![]),
+            cols: 140,
+            rows: 40,
+            has_fclist: true,
+            has_gio: true,
+            has_secret: true,
+            audio_devices: vec![],
+            pkg: None,
+        };
+        let (player, cmds) = Player::mudo();
+        let mpris = Mpris { tx: unbounded().0, rx: unbounded().1 };
+        let mut app = App::com(Config::default(), report, player, mpris);
+        app.store = Store::default();
+        app.stats = Stats::default();
+        app.favorites = BTreeSet::new();
+        let t = |i: u64| Track {
+            id: i,
+            path: format!("/m/{i}.mp3").into(),
+            info: crate::tags::Info {
+                title: format!("Música {i} com um título bem comprido para não caber na tela estreita"),
+                artist: "Artista".into(),
+                album: "Álbum".into(),
+                duration: 200.0,
+                format: "MP3".into(),
+                ..Default::default()
+            },
+            source_id: String::new(),
+            source_type: crate::library::SourceType::Pasta,
+            added: 0,
+            copies: 1,
+        };
+        app.set_tracks((1..=6).map(t).collect());
+        (app, cmds)
     }
 }
 

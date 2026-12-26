@@ -90,11 +90,9 @@ pub struct Player {
     pub shared: Arc<Shared>,
 }
 
-impl Player {
-    pub fn start(device: String) -> Player {
-        let (tx, crx) = unbounded();
-        let (etx, rx) = unbounded();
-        let shared = Arc::new(Shared {
+impl Shared {
+    fn novo() -> Shared {
+        Shared {
             pos: AtomicU64::new(0),
             dur: AtomicU64::new(0),
             playing: AtomicBool::new(false),
@@ -103,7 +101,21 @@ impl Player {
             volume: AtomicU32::new(0.8f32.to_bits()),
             viz: Mutex::new(VecDeque::with_capacity(VIZ_LEN)),
             ring: Mutex::new(VecDeque::new()),
-        });
+        }
+    }
+}
+
+impl Player {
+    /// Sem placa de som, para os testes: os comandos ficam no canal.
+    #[cfg(test)]
+    pub fn mudo() -> (Player, Receiver<Cmd>) {
+        let (tx, crx) = unbounded();
+        (Player { tx, rx: unbounded().1, shared: Arc::new(Shared::novo()) }, crx)
+    }
+    pub fn start(device: String) -> Player {
+        let (tx, crx) = unbounded();
+        let (etx, rx) = unbounded();
+        let shared = Arc::new(Shared::novo());
         let sh = shared.clone();
         std::thread::Builder::new()
             .name("audio".into())
