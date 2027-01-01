@@ -380,7 +380,7 @@ Só por versão; o detalhe de cada mudança está no `git log`. Para voltar uma 
 | Índigo | `#6C7CFF` | Detalhes secundários |
 | Névoa | `#DCE6FF` | Texto claro |
 | Contorno | `#2A3550` | Linhas e bordas |
-| Yuno (opcional) | `#E46A9A` | Acento da paleta Yuno |
+| Rosa (opcional) | `#E46A9A` | Acento da paleta Rosa |
 
 Fontes: **Outfit** (interface e títulos) e **JetBrains Mono** (rótulos técnicos e o wordmark do
 banner). O ícone do app e o logo da EduNasc ficam em [`assets/branding/`](assets/branding/); as
