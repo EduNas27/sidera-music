@@ -65,7 +65,7 @@ npm run dist:rpm      # compila a TUI, põe o binário em resources/ e cria o li
 
 ## Outras línguas
 
-Cada língua é um arquivo em `idiomas/` (`en.json`, `es.json`, `fr.json`, `de.json`, `it.json`): a chave é a frase em português e o valor é a tradução. O `build.rs` põe todos no programa.
+Cada língua é um arquivo em `idiomas/` (`en.json`, `es.json`, `fr.json`, `de.json`, `it.json`, `zh.json`): a chave é a frase em português e o valor é a tradução. O `build.rs` põe todos no programa.
 
 - Texto novo na tela: `t!("Salvar")`; com valores, `tf!("Tocando {}", nome)` (na tradução, `{0}` e `{1}` mudam a ordem). `n!("…")` só marca o texto que também é nome interno; quem mostra chama `lingua::t`.
 - Língua nova: um JSON a mais, com `_nome` (como aparece na escolha), `_decimal` e `_milhar`.

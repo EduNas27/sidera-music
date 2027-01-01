@@ -277,7 +277,7 @@ mais ouvidos**. Tudo fica só neste computador, e **Apagar histórico** limpa tu
 *Configurações e temas* tem cinco abas (**Aparência**, **Som**, **Janela**, **Atalhos** e **Sobre**) e
 **tudo é salvo na hora**.
 
-**Idioma** (aba Aparência): o mesmo do Sidera, português, inglês, espanhol, francês, alemão ou italiano; vale quando o app abre de novo. Nomes de músicas, artistas, álbuns e playlists não são traduzidos. Os textos ficam em `src/idiomas/`: uma língua nova é um JSON a mais. A versão de terminal tem a mesma escolha em **F9 › Aparência › Idioma** e troca na hora; os textos dela ficam em `sidera-musica-tui/idiomas/`.
+**Idioma** (aba Aparência): o mesmo do Sidera, português, inglês, espanhol, francês, alemão, italiano ou chinês simplificado; vale quando o app abre de novo. Nomes de músicas, artistas, álbuns e playlists não são traduzidos. Os textos ficam em `src/idiomas/`: uma língua nova é um JSON a mais. A versão de terminal tem a mesma escolha em **F9 › Aparência › Idioma** e troca na hora; os textos dela ficam em `sidera-musica-tui/idiomas/`.
 
 | Aparência | Som |
 |---|---|

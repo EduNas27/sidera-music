@@ -666,7 +666,9 @@ mod tests {
         t.draw(|f| draw(app, &mut covers, f)).unwrap().buffer.clone()
     }
     fn linhas(b: &Buffer) -> Vec<String> {
-        (0..b.area.height).map(|y| (0..b.area.width).map(|x| b[(x, y)].symbol()).collect()).collect()
+        // letra larga (chinês, japonês) ocupa duas células: a segunda não entra no texto
+        let larga = |x: u16, y: u16| x > 0 && unicode_width::UnicodeWidthStr::width(b[(x - 1, y)].symbol()) == 2;
+        (0..b.area.height).map(|y| (0..b.area.width).filter(|x| !larga(*x, y)).map(|x| b[(x, y)].symbol()).collect()).collect()
     }
     fn tem(b: &Buffer, s: &str) -> bool {
         linhas(b).iter().any(|l| l.contains(s))
