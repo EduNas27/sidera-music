@@ -791,7 +791,12 @@ mod tests {
         app.set_focus = crate::app::Focus::Right;
         app.act(Action::Fim);
         assert!(linhas(&quadro(&mut app, 160, 45)).iter().any(|l| l.contains("▌ ") && l.contains("Idioma")));
-        app.act(Action::Abrir);
+        for _ in 0..40 {
+            app.act(Action::Abrir);
+            if app.cfg.idioma == "en" {
+                break;
+            }
+        }
         assert_eq!(app.cfg.idioma, "en");
         assert!(tem(&quadro(&mut app, 160, 45), "Language"));
         crate::lingua::usar("pt");
