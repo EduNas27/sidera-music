@@ -280,7 +280,7 @@ Funciona com ou sem o Noctalia.
 
 ## Idioma
 
-Em **F9 › Aparência › Idioma**: **O mesmo do Sidera** (padrão), Português, English, Español, Français, Deutsch, Italiano, 简体中文 ou 日本語. Troca na hora. Sem o Sidera instalado, “O mesmo do Sidera” é português. Nomes de músicas, artistas, álbuns e playlists não são traduzidos.
+Em **F9 › Aparência › Idioma**: **O mesmo do Sidera** (padrão), Português, English, Español, Français, Deutsch, Italiano, 简体中文, 日本語 ou Русский. Troca na hora. Sem o Sidera instalado, “O mesmo do Sidera” é português. Nomes de músicas, artistas, álbuns e playlists não são traduzidos.
 
 ## Compatibilidade
 
@@ -360,7 +360,7 @@ Para compilar, veja o [README do código](../sidera-musica-tui/README.md).
 
 ## Versões
 
-- **1.3.0** — inglês, espanhol, francês, alemão, italiano, chinês simplificado e japonês, com escolha em F9 › Aparência › Idioma; a paleta de comandos acha as funções pelo nome em português e na língua escolhida.
+- **1.3.0** — inglês, espanhol, francês, alemão, italiano, chinês simplificado, japonês e russo, com escolha em F9 › Aparência › Idioma; a paleta de comandos acha as funções pelo nome em português e na língua escolhida.
 - **1.2.0** — cinco layouts em Tocando agora (vem junto com o Sidera Música 1.3.2):
   - Clássico, Centralizado, Letra, Palco e Zen, com **Shift+M**, no rodapé e na paleta; o app lembra o último;
   - painel Fila / Playlists no Centralizado (**\\**), com “▶ ouvir” e o nome da playlist que está tocando;
