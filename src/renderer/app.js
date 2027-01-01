@@ -480,6 +480,7 @@ function viewSettings() {
     <div class="set-tabs">${[['look', 'Aparência'], ['sound', 'Som'], ['window', 'Janela'], ['keys', 'Atalhos'], ['about', 'Sobre']].map(([k, n]) => `<button class="tab ${state.setTab === k ? 'active' : ''}" data-settab="${k}">${n}</button>`).join('')}</div>
     ${state.setTab === 'look' ? `
     <div class="set-group"><h3>Tema</h3><p>Claro, escuro ou igual ao sistema.</p>${seg('appearance', [['dark', 'Escuro'], ['light', 'Claro'], ['system', 'Seguir o sistema']], c.appearance)}</div>
+    <div class="set-group"><h3>Idioma</h3><p>Vale quando o app abre de novo.</p>${seg('language', [['sidera', 'O mesmo do Sidera'], ...window.sidera.lingua.linguas], c.language || 'sidera')}</div>
     <div class="set-group"><h3>Cores</h3><p>“Seguir o Sidera” usa as cores do Noctalia quando ele existir, e o azul Sidera quando não.</p>
       <div class="seg"><button class="${th.mode === 'sidera' ? 'active' : ''}" data-mode="sidera">Seguir o Sidera</button><button class="${th.mode === 'custom' ? 'active' : ''}" data-mode="custom">Cor própria</button></div>
       ${th.mode === 'custom' ? `<div class="swatches">${SWATCHES.map((s) => `<button class="sw ${th.accent === s ? 'active' : ''}" style="background:${s}" data-accent="${s}" aria-label="Cor ${s}" title="${s}"></button>`).join('')}<input type="color" id="customColor" value="${esc(th.accent)}" aria-label="Escolher outra cor"></div>` : `<p style="margin:12px 0 0">${state.systemTheme ? 'Cores do Noctalia encontradas e aplicadas.' : 'Noctalia não encontrado; usando o azul Sidera.'}</p>`}
@@ -1155,7 +1156,7 @@ async function rescan() {
   try {
     const r = await window.sidera.scan();
     if (!r) return;
-    state.tracks = r.tracks; state.sources = r.sources;
+    state.tracks = r.tracks; state.sources = r.sources; guardarNomes();
     if (state.filter !== 'all' && !state.sources.some((s) => s.id === state.filter && s.available)) state.filter = 'all';
     state.progress = '';
   } catch (err) { state.progress = 'Erro ao ler as fontes: ' + err.message; }
@@ -1172,13 +1173,18 @@ window.sidera.on('library:progress', (p) => {
 window.sidera.on('library:sources', (list) => { state.sources = list; if (state.view === 'sources') { state._keepScroll = true; render(); } });
 let partialTimer = null;
 window.sidera.on('library:partial', (tracks) => {
-  state.tracks = tracks;
+  state.tracks = tracks; guardarNomes();
   clearTimeout(partialTimer);
   partialTimer = setTimeout(() => { if (['library', 'recent'].includes(state.view) && $('#modalBg').hidden) { state._keepScroll = true; render(); } }, 300);
 });
 window.sidera.on('sources:changed', () => { clearTimeout(rescanTimer); rescanTimer = setTimeout(rescan, 1500); });
 window.sidera.on('theme:changed', (t) => { state.systemTheme = t; applyTheme(); });
 
+// Nomes que vêm das músicas não passam pela tradução (lingua.js).
+function guardarNomes() {
+  for (const t of state.tracks) preservar(t.title, t.artist, t.albumArtist, t.album, t.genre, t.composer);
+  preservar(...(state.playlists || []).map((p) => p.name), ...(state.sources || []).map((s) => s.name));
+}
 (async function init() {
   state.config = withDefaults(await window.sidera.getConfig());
   state.systemTheme = await window.sidera.systemTheme();

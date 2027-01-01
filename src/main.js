@@ -45,6 +45,19 @@ let config = loadConfig();
 delete config.includeMusicFolder;
 // fontes repetidas de versões antigas
 config.sources = config.sources.filter((s, i, a) => a.findIndex((x) => x.id === s.id) === i);
+// ---------- língua ----------
+// language: 'sidera' (a escolhida no app Sidera, em ~/.config/sidera/idioma.conf), 'pt' ou um arquivo de src/idiomas.
+const LINGUAS = [['pt', 'Português'], ...fs.readdirSync(path.join(__dirname, 'idiomas')).filter((f) => f.endsWith('.json')).sort().map((f) => { const c = f.slice(0, -5); return [c, JSON.parse(fs.readFileSync(path.join(__dirname, 'idiomas', f), 'utf8'))._nome || c]; })];
+function escolherLingua() {
+  let c = config.language || 'sidera';
+  if (c === 'sidera') { try { c = (/^IDIOMA="?([\w-]+)"?\s*$/m.exec(fs.readFileSync(path.join(app.getPath('appData'), 'sidera', 'idioma.conf'), 'utf8')) || [])[1]; } catch { c = 'pt'; } }
+  if (c === 'auto') c = (app.getLocale() || 'pt').split('-')[0];
+  return LINGUAS.some(([x]) => x === c) ? c : 'pt';
+}
+const LINGUA = escolherLingua();
+const TEXTOS = LINGUA === 'pt' ? {} : JSON.parse(fs.readFileSync(path.join(__dirname, 'idiomas', LINGUA + '.json'), 'utf8'));
+const tr = require('./lingua').criar(TEXTOS);
+ipcMain.on('lingua', (e) => { e.returnValue = { cod: LINGUA, textos: TEXTOS, linguas: LINGUAS }; });
 function saveConfig() { fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2)); }
 
 // Pastas de música padrão do usuário (em português ou inglês, conforme a instalação).
@@ -372,7 +385,7 @@ async function readLyrics(trackPath) {
 }
 ipcMain.handle('lyrics:get', (_e, p) => readLyrics(p));
 ipcMain.handle('lyrics:choose', async (_e, p) => {
-  const r = await dialog.showOpenDialog(win, { title: 'Escolha a letra (.lrc ou .txt)', properties: ['openFile'], filters: [{ name: 'Letras', extensions: ['lrc', 'txt'] }] });
+  const r = await dialog.showOpenDialog(win, { title: tr('Escolha a letra (.lrc ou .txt)'), properties: ['openFile'], filters: [{ name: tr('Letras'), extensions: ['lrc', 'txt'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
   fs.mkdirSync(LYRICS_DIR, { recursive: true });
   fs.copyFileSync(r.filePaths[0], myLyricsFile(p));
@@ -403,7 +416,7 @@ ipcMain.handle('data:set', (_e, name, value) => {
 // ---------- playlists M3U/M3U8 ----------
 ipcMain.handle('playlist:export', async (_e, name, items) => {
   const safe = String(name || 'Playlist').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Playlist';
-  const r = process.env.SIDERA_TEST_SAVE ? { filePath: process.env.SIDERA_TEST_SAVE } : await dialog.showSaveDialog(win, { title: 'Exportar playlist', defaultPath: path.join(app.getPath('music') || os.homedir(), safe + '.m3u8'), filters: [{ name: 'Playlist M3U8', extensions: ['m3u8', 'm3u'] }] });
+  const r = process.env.SIDERA_TEST_SAVE ? { filePath: process.env.SIDERA_TEST_SAVE } : await dialog.showSaveDialog(win, { title: tr('Exportar playlist'), defaultPath: path.join(app.getPath('music') || os.homedir(), safe + '.m3u8'), filters: [{ name: 'Playlist M3U8', extensions: ['m3u8', 'm3u'] }] });
   if (r.canceled || !r.filePath) return null;
   const lines = ['#EXTM3U', `#PLAYLIST:${name}`];
   for (const t of items) {
@@ -415,7 +428,7 @@ ipcMain.handle('playlist:export', async (_e, name, items) => {
   return r.filePath;
 });
 ipcMain.handle('playlist:import', async () => {
-  const r = process.env.SIDERA_TEST_OPEN ? { filePaths: [process.env.SIDERA_TEST_OPEN] } : await dialog.showOpenDialog(win, { title: 'Importar playlist', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Playlist M3U/M3U8', extensions: ['m3u8', 'm3u'] }] });
+  const r = process.env.SIDERA_TEST_OPEN ? { filePaths: [process.env.SIDERA_TEST_OPEN] } : await dialog.showOpenDialog(win, { title: tr('Importar playlist'), properties: ['openFile', 'multiSelections'], filters: [{ name: 'Playlist M3U/M3U8', extensions: ['m3u8', 'm3u'] }] });
   if (r.canceled) return [];
   const out = [];
   for (const file of r.filePaths) {
@@ -451,7 +464,7 @@ ipcMain.handle('playlist:import', async () => {
 
 // ---------- edição de tags ----------
 ipcMain.handle('tags:chooseCover', async () => {
-  const r = process.env.SIDERA_TEST_COVER ? { filePaths: [process.env.SIDERA_TEST_COVER] } : await dialog.showOpenDialog(win, { title: 'Escolher capa', properties: ['openFile'], filters: [{ name: 'Imagens', extensions: ['jpg', 'jpeg', 'png', 'webp'] }] });
+  const r = process.env.SIDERA_TEST_COVER ? { filePaths: [process.env.SIDERA_TEST_COVER] } : await dialog.showOpenDialog(win, { title: tr('Escolher capa'), properties: ['openFile'], filters: [{ name: 'Imagens', extensions: ['jpg', 'jpeg', 'png', 'webp'] }] });
   return r.canceled ? null : r.filePaths[0];
 });
 ipcMain.handle('tags:write', async (_e, files, fields, coverPath) => {
@@ -486,14 +499,14 @@ ipcMain.handle('tags:write', async (_e, files, fields, coverPath) => {
 let tray = null; let quitting = false;
 function trayMenu(info) {
   return Menu.buildFromTemplate([
-    { label: info && info.title ? `${info.title} — ${info.artist || ''}` : 'Nada tocando', enabled: false },
+    { label: info && info.title ? `${info.title} — ${info.artist || ''}` : tr('Nada tocando'), enabled: false },
     { type: 'separator' },
-    { label: info && info.playing ? 'Pausar' : 'Tocar', click: () => win.webContents.send('mpris:command', { cmd: 'playpause' }) },
-    { label: 'Próxima', click: () => win.webContents.send('mpris:command', { cmd: 'next' }) },
-    { label: 'Anterior', click: () => win.webContents.send('mpris:command', { cmd: 'prev' }) },
+    { label: info && info.playing ? tr('Pausar') : tr('Tocar'), click: () => win.webContents.send('mpris:command', { cmd: 'playpause' }) },
+    { label: tr('Próxima'), click: () => win.webContents.send('mpris:command', { cmd: 'next' }) },
+    { label: tr('Anterior'), click: () => win.webContents.send('mpris:command', { cmd: 'prev' }) },
     { type: 'separator' },
-    { label: 'Mostrar o Sidera Música', click: () => { win.show(); win.focus(); } },
-    { label: 'Sair', click: () => { quitting = true; app.exit(0); } },
+    { label: tr('Mostrar o Sidera Música'), click: () => { win.show(); win.focus(); } },
+    { label: tr('Sair'), click: () => { quitting = true; app.exit(0); } },
   ]);
 }
 function setupTray() {
@@ -522,7 +535,7 @@ ipcMain.handle('config:set', (_e, patch) => { config = { ...config, ...patch }; 
 ipcMain.handle('library:scan', () => scanLibrary(win));
 ipcMain.handle('theme:system', () => readSystemTheme());
 ipcMain.handle('sources:addFolder', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Escolha uma pasta ou HD com músicas', properties: ['openDirectory'] });
+  const r = await dialog.showOpenDialog(win, { title: tr('Escolha uma pasta ou HD com músicas'), properties: ['openDirectory'] });
   if (r.canceled || !r.filePaths[0]) return null;
   return addFolderSource(r.filePaths[0]);
 });
