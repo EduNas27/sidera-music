@@ -1,4 +1,4 @@
-# Manual do Sidera Música TUI 1.2.0
+# Manual do Sidera Música TUI 1.3.0
 
 Como usar o player no dia a dia, passo a passo. A lista completa de teclas, a compatibilidade com terminais e os detalhes técnicos estão no [guia](sidera-musica-tui.md).
 
@@ -9,10 +9,10 @@ Como usar o player no dia a dia, passo a passo. A lista completa de teclas, a co
 Na pasta onde está o pacote:
 
 ```
-sudo dnf install ./sidera-musica-tui-1.2.0-1.x86_64.rpm
+sudo dnf install ./sidera-musica-tui-1.3.0-1.x86_64.rpm
 ```
 
-Se você usa o app gráfico, instale no lugar dele o `Sidera-Musica-1.3.2-x86_64.rpm`, que já traz a versão de terminal.
+Se você usa o app gráfico, instale no lugar dele o `Sidera-Musica-1.4.0-x86_64.rpm`, que já traz a versão de terminal.
 
 | Comando | O que faz |
 |---|---|
@@ -196,7 +196,7 @@ Tudo fica em **F9** (ou **Alt+C**). **;** passa de uma seção para a outra.
 
 | O que acontece | O que fazer |
 |---|---|
-| A versão nova não abre, ou não há layouts | Confira com `sidera-musica-tui --versao`. Deve ser 1.2.0; se não for, instale o pacote novo e abra o player de novo. |
+| A versão nova não abre, ou não há layouts | Confira com `sidera-musica-tui --versao`. Deve ser 1.3.0; se não for, instale o pacote novo e abra o player de novo. |
 | Ele avisa que o player já está aberto | Feche o que está no outro terminal com **Ctrl+C**. |
 | Só aparece o modo compacto | A janela está pequena. Aumente-a, ou aperte **Alt+M** se ela tiver pelo menos 60×20. |
 | Símbolos aparecem como quadradinhos | Rode `--diagnostico` e instale as fontes que ele indicar. |

@@ -329,11 +329,11 @@ Os dados são separados dos do app gráfico, então um não mexe no outro. As pl
 ## Instalar
 
 ```
-# Junto com o Sidera Música 1.3.2 (RPM): já vem o comando sidera-musica-tui e o atalho “Sidera Música (terminal)”
-sudo dnf install ./Sidera-Musica-1.3.2-x86_64.rpm
+# Junto com o Sidera Música 1.4.0 (RPM): já vem o comando sidera-musica-tui e o atalho “Sidera Música (terminal)”
+sudo dnf install ./Sidera-Musica-1.4.0-x86_64.rpm
 
 # Só a versão de terminal
-sudo dnf install ./sidera-musica-tui-1.2.0-1.x86_64.rpm
+sudo dnf install ./sidera-musica-tui-1.3.0-1.x86_64.rpm
 ```
 
 Dependências: `alsa-lib` e `fontconfig`. Recomendados: `google-noto-sans-symbols2-fonts` e `google-noto-sans-symbols-fonts` (símbolos), `gvfs-smb` (PCs da rede) e `libsecret` (senhas).
@@ -360,7 +360,7 @@ Para compilar, veja o [README do código](../sidera-musica-tui/README.md).
 
 ## Versões
 
-- **1.3.0** — inglês, espanhol, francês, alemão, italiano, chinês simplificado, japonês e russo, com escolha em F9 › Aparência › Idioma; a paleta de comandos acha as funções pelo nome em português e na língua escolhida.
+- **1.3.0** (vem junto com o Sidera Música 1.4.0) — inglês, espanhol, francês, alemão, italiano, chinês simplificado, japonês e russo, com escolha em F9 › Aparência › Idioma; a paleta de comandos acha as funções pelo nome em português e na língua escolhida.
 - **1.2.0** — cinco layouts em Tocando agora (vem junto com o Sidera Música 1.3.2):
   - Clássico, Centralizado, Letra, Palco e Zen, com **Shift+M**, no rodapé e na paleta; o app lembra o último;
   - painel Fila / Playlists no Centralizado (**\\**), com “▶ ouvir” e o nome da playlist que está tocando;

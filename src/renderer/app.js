@@ -513,7 +513,7 @@ function viewSettings() {
     <div class="set-group wide"><h3>Atalhos de teclado</h3><p>Clique em “Alterar” e aperte a nova combinação. Esc cancela.</p>
       <table class="keys"><tbody>${Object.entries(ACTIONS).map(([k, [n, def]]) => { const cur = c.shortcuts[k] ?? def; return `<tr><td>${n}</td><td><kbd>${esc(prettyKey(cur))}</kbd></td><td><button class="btn small" data-setkey="${k}">${state.capture === k ? 'Aperte as teclas…' : 'Alterar'}</button>${cur ? ` <button class="btn small" data-clearkey="${k}">Remover</button>` : ''}</td></tr>`; }).join('')}</tbody></table>
       <button class="btn" data-resetkeys style="margin-top:14px">Restaurar padrões</button></div>` : ''}
-    ${state.setTab === 'about' ? `<div class="set-group"><h3>Sobre</h3><p style="margin:0;line-height:1.7">Sidera Música 1.2.1 · um produto EduNasc.<br>Configurações em ~/.config/sidera-musica<br>Playlists, favoritas, estatísticas e letras em ~/.local/share/sidera-musica<br>Capas em ~/.cache/sidera-musica</p></div>` : ''}`;
+    ${state.setTab === 'about' ? `<div class="set-group"><h3>Sobre</h3><p style="margin:0;line-height:1.7">Sidera Música ${window.sidera.lingua.versao} · um produto EduNasc.<br>Configurações em ~/.config/sidera-musica<br>Playlists, favoritas, estatísticas e letras em ~/.local/share/sidera-musica<br>Capas em ~/.cache/sidera-musica</p></div>` : ''}`;
 }
 
 function render() {

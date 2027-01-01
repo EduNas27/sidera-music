@@ -3,8 +3,6 @@
 ## Sidera Música
 - [ ] Testar a conexão com PCs da rede (Samba/SSH) com um servidor de verdade.
 - [ ] Conferir a bandeja e a lista de saídas de áudio dentro do Noctalia.
-- [ ] A tela **Sobre** do app gráfico ainda diz “1.2.1”: o número está escrito direto em `src/renderer/app.js`, e a 1.3.0, a 1.3.1 e a 1.3.2 só mexeram no empacotamento (o pedido era não mexer no app gráfico).
-- [ ] AppImage da 1.3.2: só o RPM foi gerado (o AppImage nos exemplos de instalação ainda é o da 1.3.1).
 - [ ] Versão para Android (APK), adiada. Ideias já levantadas: músicas da memória do celular e do cartão SD; letras, playlists, favoritas e estatísticas; playlists passando entre PC e celular por arquivo M3U8.
 
 ## Sidera Música TUI

@@ -1,6 +1,6 @@
 {
   "name": "sidera-musica",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "Player de música do Sidera — estilo Groove, várias fontes, temas para Linux",
   "main": "src/main.js",
   "scripts": {

@@ -57,7 +57,7 @@ function escolherLingua() {
 const LINGUA = escolherLingua();
 const TEXTOS = LINGUA === 'pt' ? {} : JSON.parse(fs.readFileSync(path.join(__dirname, 'idiomas', LINGUA + '.json'), 'utf8'));
 const tr = require('./lingua').criar(TEXTOS);
-ipcMain.on('lingua', (e) => { e.returnValue = { cod: LINGUA, textos: TEXTOS, linguas: LINGUAS }; });
+ipcMain.on('lingua', (e) => { e.returnValue = { cod: LINGUA, textos: TEXTOS, linguas: LINGUAS, versao: app.getVersion() }; });
 function saveConfig() { fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2)); }
 
 // Pastas de música padrão do usuário (em português ou inglês, conforme a instalação).

@@ -52,7 +52,7 @@ que leva a capa e os controles para o painel de mídia do Noctalia.
 ### ✦ Comece em 3 comandos
 
 ```sh
-sudo dnf install ./Sidera-Musica-1.3.2-x86_64.rpm
+sudo dnf install ./Sidera-Musica-1.4.0-x86_64.rpm
 # abra pelo launcher: Ctrl+Espaço → "Sidera Música"
 # na tela "Bem-vindo ao Sidera Música", marque a sua pasta de músicas
 ```
@@ -130,7 +130,7 @@ capa e os controles pelo MPRIS. O RPM puxa as dependências sozinho e o AppImage
 Baixe o RPM na aba [Releases](https://github.com/EduNas27/sidera-music/releases) e instale:
 
 ```sh
-sudo dnf install ./Sidera-Musica-1.3.2-x86_64.rpm
+sudo dnf install ./Sidera-Musica-1.4.0-x86_64.rpm
 ```
 
 Testado no Fedora 45. O pacote instala em `/opt/Sidera Música`, cria o atalho no launcher e traz as
@@ -355,6 +355,7 @@ Só por versão; o detalhe de cada mudança está no `git log`. Para voltar uma 
 
 | Versão | Mudança | Onde na interface | Como desfazer |
 |---|---|---|---|
+| 1.4.0 | O app e a versão de terminal (1.3.0) em nove línguas: português, inglês, espanhol, francês, alemão, italiano, chinês simplificado, japonês e russo. A tela Sobre mostra a versão certa | Configurações → Aparência → Idioma; no terminal, F9 › Aparência › Idioma | Voltar para a 1.3.2 |
 | 1.3.2 | Traz o **Sidera Música TUI 1.2.0**: cinco layouts em Tocando agora (Clássico, Centralizado, Letra, Palco e Zen), painel Fila / Playlists e modo compacto em pé ou deitado; [manual](docs/manual-sidera-musica-tui.md). O app gráfico não mudou | `sidera-musica-tui`, tecla Shift+M | Voltar para a 1.3.1 |
 | 1.3.1 | Traz o **Sidera Música TUI 1.1.0**: tudo pela parte de baixo do teclado, paleta de comandos, letra sincronizada, timer para dormir e desfazer. O app gráfico não mudou | Comando `sidera-musica-tui` | Voltar para a 1.3.0 |
 | 1.3.0 | Vem junto o **Sidera Música TUI**, a versão de terminal, com comando e atalho próprios | Comando `sidera-musica-tui` | Voltar para a 1.2.1 |

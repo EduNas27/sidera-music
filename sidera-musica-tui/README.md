@@ -30,7 +30,7 @@ Não há outra dependência do sistema: o áudio sai pelo PulseAudio/PipeWire (p
 cargo build --release && cargo generate-rpm
 # → target/generate-rpm/sidera-musica-tui-1.3.0-1.x86_64.rpm
 
-# Junto com o app gráfico (Sidera Música 1.3.2): na raiz do repositório
+# Junto com o app gráfico (Sidera Música 1.4.0): na raiz do repositório
 npm run dist:rpm      # compila a TUI, põe o binário em resources/ e cria o link /usr/bin/sidera-musica-tui
 ```
 
