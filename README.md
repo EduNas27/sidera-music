@@ -393,12 +393,13 @@ O Sidera Música (código, scripts e imagens deste repositório) é distribuído
 
 A marca (ícone do Sidera Música e logo da EduNasc) fica em [`assets/branding/`](assets/branding/).
 
-O Sidera Música usa projetos de terceiros, que têm as próprias licenças:
+O Sidera Música vem sem garantia e usa projetos de terceiros, que têm as próprias licenças. A lista completa, com os
+textos, está em [LICENCAS-DE-TERCEIROS.md](LICENCAS-DE-TERCEIROS.md). Os principais:
 
 | Projeto | Licença |
 |---|---|
 | [Electron](https://www.electronjs.org/) e electron-builder | MIT |
-| [Noctalia](https://github.com/noctalia-dev/noctalia) (shell, integração por MPRIS) | MIT |
+| [Noctalia](https://github.com/noctalia-dev/noctalia) (shell, integração por MPRIS; não vai no pacote) | Apache-2.0, MIT e outras |
 | [Outfit](https://fonts.google.com/specimen/Outfit) (fonte, embutida no app) | SIL Open Font License 1.1 |
 | [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (fonte técnica) | SIL Open Font License 1.1 |
 

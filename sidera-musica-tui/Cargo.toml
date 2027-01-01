@@ -48,6 +48,8 @@ assets = [
   { source = "pacote/sidera-musica-tui.desktop", dest = "/usr/share/applications/sidera-musica-tui.desktop", mode = "644" },
   { source = "pacote/sidera-musica-tui.png", dest = "/usr/share/icons/hicolor/512x512/apps/sidera-musica-tui.png", mode = "644" },
   { source = "README.md", dest = "/usr/share/doc/sidera-musica-tui/README.md", mode = "644", doc = true },
+  { source = "../LICENSE", dest = "/usr/share/licenses/sidera-musica-tui/LICENSE", mode = "644" },
+  { source = "../LICENCAS-DE-TERCEIROS.md", dest = "/usr/share/licenses/sidera-musica-tui/LICENCAS-DE-TERCEIROS.md", mode = "644" },
 ]
 
 [package.metadata.generate-rpm.requires]

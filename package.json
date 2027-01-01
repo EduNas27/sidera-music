@@ -33,7 +33,9 @@
     "files": [
       "src/**/*",
       "package.json",
-      "README.md"
+      "README.md",
+      "LICENSE",
+      "LICENCAS-DE-TERCEIROS.md"
     ],
     "extraResources": [
       {
