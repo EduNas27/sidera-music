@@ -64,7 +64,7 @@ pub fn start() -> Mpris {
             let rt2 = rt.clone();
             rt.block_on(async move {
                 let player = match Player::builder("sidera_musica_tui")
-                    .identity("Sidera Música (terminal)")
+                    .identity(t!("Sidera Música (terminal)"))
                     .desktop_entry("sidera-musica-tui")
                     .can_play(true)
                     .can_pause(true)
@@ -150,7 +150,7 @@ pub fn start() -> Mpris {
                                     None => Metadata::new(),
                                     Some(m) => {
                                         let mut b = Metadata::builder()
-                                            .trackid(mpris_server::TrackId::try_from(format!("/org/sidera/musica/faixa/t{:x}", m.id)).unwrap_or(mpris_server::TrackId::NO_TRACK))
+                                            .trackid(mpris_server::TrackId::try_from(format!("/org/sidera/musica/faixa/t{}", format!("{:x}", m.id))).unwrap_or(mpris_server::TrackId::NO_TRACK))
                                             .title(m.title.clone())
                                             .artist([m.artist.clone()])
                                             .album(m.album.clone())

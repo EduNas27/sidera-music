@@ -11,9 +11,9 @@ use ratatui::layout::Rect;
 /// O que dizer quando a música não tem letra.
 fn sem_letra(app: &App) -> [(String, Rgb); 3] {
     [
-        ("Esta música não tem letra.".to_string(), theme::TEXT),
-        (format!("{} escolhe um arquivo .lrc ou .txt para ela.", app.keys.label(Action::Tocar)), theme::MUTED),
-        ("Ou deixe um .lrc com o mesmo nome da música na pasta dela.".to_string(), theme::MUTED),
+        (t!("Esta música não tem letra.").to_string(), theme::TEXT),
+        (tf!("{} escolhe um arquivo .lrc ou .txt para ela.", app.keys.label(Action::Tocar)), theme::MUTED),
+        (t!("Ou deixe um .lrc com o mesmo nome da música na pasta dela.").to_string(), theme::MUTED),
     ]
 }
 
@@ -24,9 +24,9 @@ fn texto(l: &Letra, i: usize) -> &str {
 }
 
 fn cabecalho(app: &App) -> String {
-    let mut s = format!("{}  ✧", spaced("LETRA"));
+    let mut s = format!("{}  ✧", spaced(t!("LETRA")));
     if let Some((letra, origem)) = app.letra.as_ref().and_then(|l| l.letra.as_ref()) {
-        s.push_str(&format!("   {}{}", origem.nome(), if letra.sincronizada { "" } else { " · sem tempo" }));
+        s.push_str(&format!("   {}{}", origem.nome(), if letra.sincronizada { "" } else { t!(" · sem tempo") }));
     }
     s
 }
@@ -41,7 +41,7 @@ pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
     let area = Rect { x: r.x, y: r.y + 2, width: r.width.saturating_sub(1), height: r.height.saturating_sub(2) };
     match app.letra.as_ref().map(|l| (l, l.letra.as_ref())) {
         Some((l, None)) if l.carregando => {
-            put(buf, area.x, area.y, area.width, "Procurando a letra…", fg(theme::MUTED));
+            put(buf, area.x, area.y, area.width, t!("Procurando a letra…"), fg(theme::MUTED));
         }
         Some((l, Some((letra, _)))) => {
             let n = letra.linhas.len();
@@ -96,7 +96,7 @@ pub fn grande(app: &mut App, f: &mut Frame, r: Rect) {
     let Some(l) = app.letra.as_ref().filter(|l| l.letra.is_some()) else {
         let y = area.y + area.height.saturating_sub(5) / 2;
         if app.letra.as_ref().is_some_and(|l| l.carregando) {
-            put_centro(buf, area, y, "Procurando a letra…", fg(theme::MUTED));
+            put_centro(buf, area, y, t!("Procurando a letra…"), fg(theme::MUTED));
             return;
         }
         let msg = sem_letra(app);

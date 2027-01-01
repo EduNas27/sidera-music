@@ -10,27 +10,27 @@ use ratatui::style::Modifier;
 pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
     let p = app.palette;
     let b = Rect { x: r.x + 1, y: r.y, width: r.width.saturating_sub(2), height: r.height };
-    let inner = panel(f.buffer_mut(), b, &p, Some("Equalizador de 10 bandas"), true, true);
+    let inner = panel(f.buffer_mut(), b, &p, Some(t!("Equalizador de 10 bandas")), true, true);
     let buf = f.buffer_mut();
     let e = app.cfg.eq.clone();
     // linha de cima: ligado, predefinição, salvar
     let mut x = inner.x;
     let y = inner.y;
-    let on = if e.ligado { " ● ligado " } else { " ○ desligado " };
-    let w = if e.ligado { pill(buf, x, y, on, &p, 14) } else { chip(buf, x, y, on, theme::MUTED, 14) };
+    let on = if e.ligado { t!(" ● ligado ") } else { t!(" ○ desligado ") };
+    let w = if e.ligado { pill(buf, x, y, on, &p, 20) } else { chip(buf, x, y, on, theme::MUTED, 20) };
     app.hits.push((Rect { x, y, width: w, height: 1 }, Hit::Btn(Btn::EqToggle)));
     x += w + 3;
-    x += put(buf, x, y, 14, "predefinição ", fg(theme::MUTED));
+    x += put(buf, x, y, 24, t!("predefinição "), fg(theme::MUTED));
     let lx = x;
     x += put(buf, x, y, 2, "‹ ", fg(p.accent));
     app.hits.push((Rect { x: lx, y, width: 2, height: 1 }, Hit::Btn(Btn::EqPrevPreset)));
-    x += put_grad(buf, x, y, 24, &e.predefinicao, |t| p.grad3(0.1 + t * 0.7), true);
+    x += put_grad(buf, x, y, 24, crate::lingua::t(&e.predefinicao), |t| p.grad3(0.1 + t * 0.7), true);
     let rx = x;
     x += put(buf, x, y, 2, " ›", fg(p.accent));
     app.hits.push((Rect { x: rx, y, width: 2, height: 1 }, Hit::Btn(Btn::EqNextPreset)));
     x += 3;
     let sx = x;
-    let sw = chip(buf, x, y, "salvar como…", theme::PALE, inner.right().saturating_sub(x));
+    let sw = chip(buf, x, y, t!("salvar como…"), theme::PALE, inner.right().saturating_sub(x));
     app.hits.push((Rect { x: sx, y, width: sw, height: 1 }, Hit::Btn(Btn::EqSave)));
     // barras
     let top = inner.y + 3;
@@ -70,7 +70,7 @@ pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
         }
         let val = format!("{}{}", if v > 0.0 { "+" } else { "" }, v);
         put(buf, x0 + bw.saturating_sub(width(&val)) / 2, top - 1, col, &val, fg(if sel { theme::WHITE } else { theme::MUTED }));
-        let lab = if band == 0 { "pré" } else { EQ_LABELS[band - 1] };
+        let lab = if band == 0 { t!("pré") } else { EQ_LABELS[band - 1] };
         let ly = top + h;
         put(buf, x0 + bw.saturating_sub(width(lab)) / 2, ly, col, lab, if sel { fg(p.accent).add_modifier(Modifier::BOLD) } else { fg(theme::MUTED) });
         if sel {
@@ -78,6 +78,6 @@ pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
         }
         app.hits.push((Rect { x: x0, y: top, width: bw, height: h }, Hit::EqBand(band)));
     }
-    let foot = "←→ escolhe a banda · ↑↓ ajusta 1 dB, com Shift 3 dB (−12 a +12) · clique ou arraste nas barras";
+    let foot = t!("←→ escolhe a banda · ↑↓ ajusta 1 dB, com Shift 3 dB (−12 a +12) · clique ou arraste nas barras");
     put(buf, inner.x, inner.bottom() - 1, inner.width, foot, fg(theme::DIM));
 }

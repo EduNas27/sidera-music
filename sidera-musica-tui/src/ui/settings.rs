@@ -32,23 +32,23 @@ fn rows(app: &App) -> (Vec<Row>, Vec<String>) {
                 .map(|(id, name, saved)| {
                     let st = app.sources.iter().find(|s| s.id == id);
                     let kind = match st.map(|s| s.kind) {
-                        Some(SourceType::Removivel) => "pendrive/HD externo",
-                        Some(SourceType::Rede) => "PC da rede",
+                        Some(SourceType::Removivel) => t!("pendrive/HD externo"),
+                        Some(SourceType::Rede) => t!("PC da rede"),
                         _ => {
-                            if id.starts_with("net:") { "PC da rede" } else { "pasta" }
+                            if id.starts_with("net:") { t!("PC da rede") } else { t!("pasta") }
                         }
                     };
                     let status = match st {
                         None => "…".to_string(),
-                        Some(s) if !s.available => s.error.clone().unwrap_or_else(|| "indisponível".into()),
-                        Some(s) if s.queued => "Na fila".into(),
+                        Some(s) if !s.available => s.error.clone().unwrap_or_else(|| t!("indisponível").into()),
+                        Some(s) if s.queued => t!("Na fila").into(),
                         Some(s) if s.scanning => match s.total {
-                            Some(t) => format!("Analisando {} de {}", util::fmt_int(s.done), util::fmt_int(t)),
-                            None => "Procurando músicas…".into(),
+                            Some(t) => tf!("Analisando {} de {}", util::fmt_int(s.done), util::fmt_int(t)),
+                            None => t!("Procurando músicas…").into(),
                         },
-                        Some(s) if s.total.is_none() => "não lida (leitura cancelada)".into(),
-                        Some(s) if s.done < s.total.unwrap_or(0) => format!("parou em {} de {}", util::fmt_int(s.done), util::fmt_int(s.total.unwrap_or(0))),
-                        Some(s) => util::plural(s.total.unwrap_or(0), "música", "músicas"),
+                        Some(s) if s.total.is_none() => t!("não lida (leitura cancelada)").into(),
+                        Some(s) if s.done < s.total.unwrap_or(0) => tf!("parou em {} de {}", util::fmt_int(s.done), util::fmt_int(s.total.unwrap_or(0))),
+                        Some(s) => util::plural(s.total.unwrap_or(0), t!("música"), t!("músicas")),
                     };
                     let path = st.and_then(|s| s.path.as_ref()).map(|p| util::tilde(p)).unwrap_or_default();
                     let mut r = row(format!("{name}  ·  {kind}{}", if path.is_empty() { String::new() } else { format!("  ·  {path}") }), status, None);
@@ -56,81 +56,82 @@ fn rows(app: &App) -> (Vec<Row>, Vec<String>) {
                     r
                 })
                 .collect();
-            v.push(row("＋ Adicionar pasta ou HD", "", None));
-            v.push(row("＋ Adicionar PC da rede (Samba ou SSH)", "", None));
+            v.push(row(t!("＋ Adicionar pasta ou HD"), "", None));
+            v.push(row(t!("＋ Adicionar PC da rede (Samba ou SSH)"), "", None));
             if app.scanning {
-                v.push(row("■ Cancelar a leitura", "lendo… (o que já foi lido fica)", None));
+                v.push(row(t!("■ Cancelar a leitura"), t!("lendo… (o que já foi lido fica)"), None));
             } else {
-                v.push(row("↻ Atualizar a biblioteca", "", None));
+                v.push(row(t!("↻ Atualizar a biblioteca"), "", None));
             }
-            notes.push(format!("Enter renomeia · {} remove (os arquivos não são apagados).", app.keys.label(Action::Remover)));
-            notes.push("Pendrives e HDs externos aparecem sozinhos e somem ao desconectar.".into());
-            notes.push("Músicas repetidas aparecem uma vez só, preferindo a cópia local.".into());
+            notes.push(tf!("Enter renomeia · {} remove (os arquivos não são apagados).", app.keys.label(Action::Remover)));
+            notes.push(t!("Pendrives e HDs externos aparecem sozinhos e somem ao desconectar.").into());
+            notes.push(t!("Músicas repetidas aparecem uma vez só, preferindo a cópia local.").into());
             v
         }
         1 => {
             let m = app.cfg.cor;
             let name = match m {
-                CorModo::Sidera => if theme::noctalia_accent().is_some() { "Seguir o Sidera (cores do Noctalia)" } else { "Seguir o Sidera (azul Sidera)" },
-                CorModo::Propria => "Cor própria",
-                CorModo::Capa => "Cor da capa",
+                CorModo::Sidera => if theme::noctalia_accent().is_some() { t!("Seguir o Sidera (cores do Noctalia)") } else { t!("Seguir o Sidera (azul Sidera)") },
+                CorModo::Propria => t!("Cor própria"),
+                CorModo::Capa => t!("Cor da capa"),
             };
-            notes.push(format!("A cor da capa também liga e desliga com {}.", app.keys.label(Action::CorDaCapa)));
-            notes.push(format!("{} troca o layout de Tocando agora · {} mostra o painel.", app.keys.label(Action::ProximoLayout), app.keys.label(Action::PainelFila)));
+            notes.push(tf!("A cor da capa também liga e desliga com {}.", app.keys.label(Action::CorDaCapa)));
+            notes.push(tf!("{} troca o layout de Tocando agora · {} mostra o painel.", app.keys.label(Action::ProximoLayout), app.keys.label(Action::PainelFila)));
             if app.cfg.layout_lembrar {
-                notes.push("O layout padrão só vale com “Lembrar o último layout” desligado.".into());
+                notes.push(t!("O layout padrão só vale com “Lembrar o último layout” desligado.").into());
             }
             vec![
-                row("Cores", name, None),
-                row("Cor própria", app.cfg.cor_propria.clone(), Some(m == CorModo::Propria)),
-                row("Cor de destaque da capa", "", Some(m == CorModo::Capa)),
-                row("Layout padrão ao abrir", app.cfg.layout_padrao.nome(), None),
-                row("Lembrar o último layout", format!("agora: {}", app.layout.nome()), Some(app.cfg.layout_lembrar)),
-                row("Painel Fila / Playlists aberto", "no layout Centralizado", Some(app.cfg.painel_fila)),
+                row(t!("Cores"), name, None),
+                row(t!("Cor própria"), app.cfg.cor_propria.clone(), Some(m == CorModo::Propria)),
+                row(t!("Cor de destaque da capa"), "", Some(m == CorModo::Capa)),
+                row(t!("Layout padrão ao abrir"), app.cfg.layout_padrao.nome(), None),
+                row(t!("Lembrar o último layout"), tf!("agora: {}", app.layout.nome()), Some(app.cfg.layout_lembrar)),
+                row(t!("Painel Fila / Playlists aberto"), t!("no layout Centralizado"), Some(app.cfg.painel_fila)),
+                row(t!("Idioma"), crate::lingua::opcoes().into_iter().find(|x| x.0 == app.cfg.idioma).map(|x| x.1).unwrap_or_default(), None),
             ]
         }
         2 => {
-            notes.push(format!("{} troca o estilo · {} liga e desliga · {} mostra a letra.", app.keys.label(Action::Visualizador), app.keys.label(Action::VisualizadorLigado), app.keys.label(Action::Letra)));
-            notes.push(format!("Imagem neste terminal: {}.", covers_note(app)));
+            notes.push(tf!("{} troca o estilo · {} liga e desliga · {} mostra a letra.", app.keys.label(Action::Visualizador), app.keys.label(Action::VisualizadorLigado), app.keys.label(Action::Letra)));
+            notes.push(tf!("Imagem neste terminal: {}.", covers_note(app)));
             vec![
-                row("Visualizador em barras", "", Some(app.cfg.visualizador == Visual::Barras)),
-                row("Visualizador em ondas", "", Some(app.cfg.visualizador == Visual::Ondas)),
-                row("Capa: automática", "imagem quando o terminal suporta", Some(app.cfg.capa == Capa::Automatica)),
-                row("Capa: meio-blocos", "funciona em qualquer terminal", Some(app.cfg.capa == Capa::MeioBlocos)),
-                row("Capa: sem imagem", "", Some(app.cfg.capa == Capa::Desligada)),
-                row("Visualizador ligado", "", Some(app.cfg.visualizador_ligado)),
-                row("Letra em Tocando agora", "no lugar de “A seguir”", Some(app.cfg.letra)),
+                row(t!("Visualizador em barras"), "", Some(app.cfg.visualizador == Visual::Barras)),
+                row(t!("Visualizador em ondas"), "", Some(app.cfg.visualizador == Visual::Ondas)),
+                row(t!("Capa: automática"), t!("imagem quando o terminal suporta"), Some(app.cfg.capa == Capa::Automatica)),
+                row(t!("Capa: meio-blocos"), t!("funciona em qualquer terminal"), Some(app.cfg.capa == Capa::MeioBlocos)),
+                row(t!("Capa: sem imagem"), "", Some(app.cfg.capa == Capa::Desligada)),
+                row(t!("Visualizador ligado"), "", Some(app.cfg.visualizador_ligado)),
+                row(t!("Letra em Tocando agora"), t!("no lugar de “A seguir”"), Some(app.cfg.letra)),
             ]
         }
         3 => {
-            let mut v = vec![row("Sem pausa (gapless)", "", Some(app.cfg.crossfade == 0))];
+            let mut v = vec![row(t!("Sem pausa (gapless)"), "", Some(app.cfg.crossfade == 0))];
             for s in 1..=12 {
-                v.push(row(format!("Crossfade de {s} s"), "", Some(app.cfg.crossfade == s)));
+                v.push(row(tf!("Crossfade de {} s", s), "", Some(app.cfg.crossfade == s)));
             }
-            notes.push("← → ajustam de 1 em 1 segundo.".into());
+            notes.push(t!("← → ajustam de 1 em 1 segundo.").into());
             v
         }
         4 => {
-            notes.push("Iguala o volume pelas tags dos arquivos, sem deixar estourar.".into());
+            notes.push(t!("Iguala o volume pelas tags dos arquivos, sem deixar estourar.").into());
             vec![
-                row("Desligado", "", Some(app.cfg.replaygain == Rg::Desligado)),
-                row("Por música", "", Some(app.cfg.replaygain == Rg::Musica)),
-                row("Por álbum", "", Some(app.cfg.replaygain == Rg::Album)),
+                row(t!("Desligado"), "", Some(app.cfg.replaygain == Rg::Desligado)),
+                row(t!("Por música"), "", Some(app.cfg.replaygain == Rg::Musica)),
+                row(t!("Por álbum"), "", Some(app.cfg.replaygain == Rg::Album)),
             ]
         }
         5 => {
             let v = [0.5f32, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0];
-            notes.push(format!("Agora: {}×  · ← → ajustam de 0,05 em 0,05 (0,5× a 2×).", format!("{:.2}", app.cfg.velocidade).replace('.', ",")));
-            notes.push("A velocidade muda também o tom (como um toca-discos).".into());
-            v.iter().map(|x| row(format!("{}×", format!("{x}").replace('.', ",")), "", Some((app.cfg.velocidade - x).abs() < 0.001))).collect()
+            notes.push(tf!("Agora: {}×  · ← → ajustam de 0,05 em 0,05 (0,5× a 2×).", format!("{:.2}", app.cfg.velocidade).replace('.', crate::lingua::decimal())));
+            notes.push(t!("A velocidade muda também o tom (como um toca-discos).").into());
+            v.iter().map(|x| row(format!("{}×", format!("{x}").replace('.', crate::lingua::decimal())), "", Some((app.cfg.velocidade - x).abs() < 0.001))).collect()
         }
         6 => {
-            let mut v = vec![row("Padrão do sistema", if app.cfg.saida.is_empty() && !app.output.is_empty() { app.output.clone() } else { String::new() }, Some(app.cfg.saida.is_empty()))];
+            let mut v = vec![row(t!("Padrão do sistema"), if app.cfg.saida.is_empty() && !app.output.is_empty() { app.output.clone() } else { String::new() }, Some(app.cfg.saida.is_empty()))];
             for d in &app.devices {
                 v.push(row(d.clone(), "", Some(app.cfg.saida == *d)));
             }
             if let Some(e) = &app.output_error {
-                notes.push(format!("Erro na saída: {e}"));
+                notes.push(tf!("Erro na saída: {}", e));
             }
             v
         }
@@ -138,7 +139,7 @@ fn rows(app: &App) -> (Vec<Row>, Vec<String>) {
             let v = keys::linhas()
                 .into_iter()
                 .map(|l| match l {
-                    Linha::Restaurar => row("↺ Restaurar padrões", "todas as teclas", None),
+                    Linha::Restaurar => row(t!("↺ Restaurar padrões"), t!("todas as teclas"), None),
                     Linha::Titulo(t) => {
                         let mut r = row(spaced(&t.nome().to_uppercase()), "", None);
                         r.dim = true;
@@ -147,13 +148,13 @@ fn rows(app: &App) -> (Vec<Row>, Vec<String>) {
                     Linha::Funcao(a) => row(a.nome(), app.keys.all_labels(a), None),
                 })
                 .collect();
-            notes.push(format!("Enter troca a tecla principal · {} volta ao padrão.", app.keys.label(Action::Remover)));
+            notes.push(tf!("Enter troca a tecla principal · {} volta ao padrão.", app.keys.label(Action::Remover)));
             v
         }
         _ => {
-            let mut v = vec![row("Instalar o que falta", if app.report.installable().is_empty() { "nada a instalar" } else { "" }, None), row("Ver a tela de compatibilidade", "", None)];
+            let mut v = vec![row(t!("Instalar o que falta"), if app.report.installable().is_empty() { t!("nada a instalar") } else { "" }, None), row(t!("Ver a tela de compatibilidade"), "", None)];
             for (what, state, ok, change) in app.report.lines() {
-                let mut r = row(format!("{} {what}", if ok { "✓" } else { "✗" }), state, None);
+                let mut r = row(format!("{} {}", if ok { "✓" } else { "✗" }, crate::lingua::t(&what)), state, None);
                 r.dim = true;
                 v.push(r);
                 if !change.is_empty() {
@@ -162,9 +163,9 @@ fn rows(app: &App) -> (Vec<Row>, Vec<String>) {
                     v.push(r2);
                 }
             }
-            notes.push(format!("Sidera Música TUI {} · capa: {}", env!("CARGO_PKG_VERSION"), app.report.image.nome()));
-            notes.push(format!("Config: {}", util::tilde(&crate::config::path())));
-            notes.push(format!("Dados: {}  ·  Cache: {}", util::tilde(&util::data_dir()), util::tilde(&util::cache_dir())));
+            notes.push(tf!("Sidera Música TUI {} · capa: {}", env!("CARGO_PKG_VERSION"), app.report.image.nome()));
+            notes.push(tf!("Config: {}", util::tilde(&crate::config::path())));
+            notes.push(tf!("Dados: {}  ·  Cache: {}", util::tilde(&util::data_dir()), util::tilde(&util::cache_dir())));
             v
         }
     };
@@ -176,7 +177,7 @@ pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
     let b = Rect { x: r.x + 1, y: r.y, width: r.width.saturating_sub(2), height: r.height };
     let lw = 28.min(b.width / 3);
     let lr = Rect { width: lw, ..b };
-    let inner = panel(f.buffer_mut(), lr, &p, Some("Configurações"), true, app.set_focus == Focus::Left);
+    let inner = panel(f.buffer_mut(), lr, &p, Some(t!("Configurações")), true, app.set_focus == Focus::Left);
     let buf = f.buffer_mut();
     for (i, s) in SETTINGS.iter().enumerate() {
         let y = inner.y + i as u16 * 2;
@@ -187,13 +188,13 @@ pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
         if i == app.set_section {
             sel_bar(buf, line, &p, app.set_focus == Focus::Left);
         }
-        put(buf, line.x + 1, y, line.width, s, if i == app.set_section { fg(theme::WHITE).add_modifier(Modifier::BOLD) } else { fg(theme::TEXT) });
+        put(buf, line.x + 1, y, line.width, crate::lingua::t(s), if i == app.set_section { fg(theme::WHITE).add_modifier(Modifier::BOLD) } else { fg(theme::TEXT) });
         app.hits.push((line, Hit::SetSection(i)));
     }
     let rr = Rect { x: lr.right() + 1, y: b.y, width: b.right().saturating_sub(lr.right() + 1), height: b.height };
     let inner = panel(f.buffer_mut(), rr, &p, None, false, app.set_focus == Focus::Right);
     let buf = f.buffer_mut();
-    put(buf, inner.x, inner.y, inner.width, &format!("{}  ✧", spaced(&SETTINGS[app.set_section].to_uppercase())), fg(theme::MUTED));
+    put(buf, inner.x, inner.y, inner.width, &format!("{}  ✧", spaced(&crate::lingua::t(SETTINGS[app.set_section]).to_uppercase())), fg(theme::MUTED));
     let (list, notes) = rows(app);
     let lr2 = Rect { x: inner.x, y: inner.y + 2, width: inner.width, height: inner.height.saturating_sub(3 + notes.len() as u16) };
     let h = lr2.height as usize;
@@ -227,12 +228,12 @@ pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
 pub fn help(app: &mut App, f: &mut Frame, r: Rect) {
     let p = app.palette;
     let b = Rect { x: r.x + 1, y: r.y, width: r.width.saturating_sub(2), height: r.height };
-    let inner = panel(f.buffer_mut(), b, &p, Some("Ajuda · todas as teclas"), true, true);
+    let inner = panel(f.buffer_mut(), b, &p, Some(t!("Ajuda · todas as teclas")), true, true);
     // (tecla, texto, extras); sem tecla e com texto = título do grupo
     type L = (String, String, String);
     let title = |t: &str| (String::new(), t.to_string(), String::new());
     let mut groups: Vec<Vec<L>> = vec![];
-    for (ap, nome) in [(keys::Apoio::Nenhum, "SEM MODIFICADOR"), (keys::Apoio::Shift, "COM SHIFT"), (keys::Apoio::Ctrl, "COM CTRL"), (keys::Apoio::Alt, "COM ALT")] {
+    for (ap, nome) in [(keys::Apoio::Nenhum, t!("SEM MODIFICADOR")), (keys::Apoio::Shift, t!("COM SHIFT")), (keys::Apoio::Ctrl, t!("COM CTRL")), (keys::Apoio::Alt, t!("COM ALT"))] {
         let mut g = vec![title(nome)];
         for a in keys::all() {
             let ks = app.keys.keys_of(a);
@@ -250,42 +251,42 @@ pub fn help(app: &mut App, f: &mut Frame, r: Rect) {
     let l = |a: Action| app.keys.label(a);
     let row = |k: String, d: &str| (k, d.to_string(), String::new());
     groups.push(vec![
-        title("NO EQUALIZADOR"),
-        row("← →".into(), "Escolher a banda"),
-        row("↑ ↓".into(), "Mudar 1 dB"),
-        row(l(Action::PaginaCima), "Mudar 3 dB (e com ↓)"),
-        row(l(Action::Tocar), "Ligar / desligar"),
-        row(l(Action::AbaSeguinte), "Próxima predefinição"),
-        row(l(Action::Remover), "Zerar a banda"),
-        row(l(Action::SalvarFila), "Salvar como predefinição nova"),
-        row(l(Action::LimparFila), "Excluir a predefinição salva"),
+        title(t!("NO EQUALIZADOR")),
+        row("← →".into(), t!("Escolher a banda")),
+        row("↑ ↓".into(), t!("Mudar 1 dB")),
+        row(l(Action::PaginaCima), t!("Mudar 3 dB (e com ↓)")),
+        row(l(Action::Tocar), t!("Ligar / desligar")),
+        row(l(Action::AbaSeguinte), t!("Próxima predefinição")),
+        row(l(Action::Remover), t!("Zerar a banda")),
+        row(l(Action::SalvarFila), t!("Salvar como predefinição nova")),
+        row(l(Action::LimparFila), t!("Excluir a predefinição salva")),
     ]);
     groups.push(vec![
-        title("EM JANELAS E LISTAS DE ESCOLHA"),
-        row("Enter".into(), "Confirmar"),
-        row("H  ←".into(), "Cancelar (com texto, só ←)"),
-        row("Ctrl+H".into(), "Apagar uma letra (Ctrl+X apaga tudo)"),
-        row("→".into(), "Completar o nome de uma pasta"),
+        title(t!("EM JANELAS E LISTAS DE ESCOLHA")),
+        row("Enter".into(), t!("Confirmar")),
+        row("H  ←".into(), t!("Cancelar (com texto, só ←)")),
+        row(t!("Ctrl+H").into(), t!("Apagar uma letra (Ctrl+X apaga tudo)")),
+        row("→".into(), t!("Completar o nome de uma pasta")),
     ]);
     groups.push(vec![
-        title("TOCANDO AGORA · CENTRALIZADO"),
-        row(l(Action::PainelFila), "Abrir / fechar o painel"),
-        row(l(Action::AbaSeguinte), "Trocar entre Fila e Playlists"),
-        row("↑ ↓".into(), "Escolher a música ou a playlist"),
-        row(l(Action::Tocar), "Tocar a música / ▶ ouvir a playlist"),
+        title(t!("TOCANDO AGORA · CENTRALIZADO")),
+        row(l(Action::PainelFila), t!("Abrir / fechar o painel")),
+        row(l(Action::AbaSeguinte), t!("Trocar entre Fila e Playlists")),
+        row("↑ ↓".into(), t!("Escolher a música ou a playlist")),
+        row(l(Action::Tocar), t!("Tocar a música / ▶ ouvir a playlist")),
     ]);
     groups.push(vec![
-        title("COM A LETRA ABERTA"),
-        row("↑ ↓".into(), "Escolher uma linha"),
-        row(l(Action::Tocar), "Pular para o trecho"),
-        row(l(Action::Remover), "Remover a letra escolhida no app"),
+        title(t!("COM A LETRA ABERTA")),
+        row("↑ ↓".into(), t!("Escolher uma linha")),
+        row(l(Action::Tocar), t!("Pular para o trecho")),
+        row(l(Action::Remover), t!("Remover a letra escolhida no app")),
     ]);
     groups.push(vec![
-        title("MOUSE"),
-        row("clique".into(), "Abas, itens, botões, tempo, volume, letra, layout"),
-        row("2 cliques".into(), "Tocar o item"),
-        row("rodinha".into(), "Rolar as listas"),
-        row("F9".into(), "Trocar qualquer tecla em Teclas"),
+        title(t!("MOUSE")),
+        row(t!("clique").into(), t!("Abas, itens, botões, tempo, volume, letra, layout")),
+        row(t!("2 cliques").into(), t!("Tocar o item")),
+        row(t!("rodinha").into(), t!("Rolar as listas")),
+        row("F9".into(), t!("Trocar qualquer tecla em Teclas")),
     ]);
     // colunas: cada grupo fica inteiro, seguindo na coluna mais curta
     let cols = if inner.width >= 150 { 3 } else if inner.width >= 92 { 2 } else { 1 };

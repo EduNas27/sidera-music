@@ -128,7 +128,7 @@ pub fn titulo(app: &App, buf: &mut Buffer, r: Rect, y: u16, t: &Track, centro: b
 
 /// "artista ◆ álbum" (e o ano, se pedido).
 pub fn artista(app: &App, buf: &mut Buffer, r: Rect, y: u16, t: &Track, centro: bool, ano: bool) {
-    let mut v: Vec<String> = [&t.info.artist, &t.info.album].into_iter().filter(|s| !s.is_empty()).cloned().collect();
+    let mut v: Vec<String> = [crate::lingua::artista(&t.info.artist), &t.info.album].into_iter().filter(|s| !s.is_empty()).map(String::from).collect();
     v.extend(t.info.year.filter(|_| ano).map(|a| a.to_string()));
     let s = v.join(" ◆ ");
     let x = if centro { meio(r, width(&s)) } else { r.x };
@@ -147,7 +147,7 @@ pub fn etiquetas(app: &mut App, buf: &mut Buffer, r: Rect, y: u16, t: &Track, ce
     if let Some(sr) = t.info.sample_rate {
         let khz = util::fmt_khz(sr);
         let s = match t.info.bit_depth {
-            Some(b) => format!("{khz} kHz · {b} bits"),
+            Some(b) => tf!("{} kHz · {} bits", khz, b),
             None => format!("{khz} kHz"),
         };
         if !curtas || r.width >= 44 {
@@ -156,11 +156,11 @@ pub fn etiquetas(app: &mut App, buf: &mut Buffer, r: Rect, y: u16, t: &Track, ce
     }
     if t.info.track_no > 0 && !curtas {
         let tot = if t.info.track_total > 0 { t.info.track_total as usize } else { app.tracks.iter().filter(|x| x.album_key() == t.album_key()).count() };
-        v.push((format!("faixa {}/{}", t.info.track_no, tot.max(t.info.track_no as usize)), theme::PALE));
+        v.push((tf!("faixa {}/{}", t.info.track_no, tot.max(t.info.track_no as usize)), theme::PALE));
     }
     v.retain(|c| !c.0.is_empty());
     let fav = app.favorites.contains(&t.key());
-    v.push(if fav { ("♥ favorita".into(), theme::PINK) } else { ("♡ favoritar".into(), theme::MUTED) });
+    v.push(if fav { (t!("♥ favorita").into(), theme::PINK) } else { (t!("♡ favoritar").into(), theme::MUTED) });
     let total = v.iter().map(|c| width(&c.0) + 3).sum::<u16>() - 1;
     let mut x = if centro { meio(r, total) } else { r.x };
     let ultimo = v.len() - 1;
@@ -237,7 +237,7 @@ pub const VOL_W: u16 = 13;
 pub fn volume_em(app: &mut App, buf: &mut Buffer, x: u16, y: u16) -> u16 {
     volume(buf, x, y, app.cfg.volume, &app.palette);
     app.hits.push((Rect { x, y, width: 8, height: 1 }, Hit::Volume));
-    let vol = if app.mudo { "mudo".to_string() } else { format!("{}%", (app.cfg.volume * 100.0).round()) };
+    let vol = if app.mudo { t!("mudo").to_string() } else { format!("{}%", (app.cfg.volume * 100.0).round()) };
     9 + put(buf, x + 9, y, 4, &vol, fg(if app.mudo { theme::PINK } else { theme::TEXT }))
 }
 /// "volume ▁▂▃▄▅▆▇█ 80%" no meio de `r`.
@@ -245,7 +245,7 @@ pub fn volume_centro(app: &mut App, buf: &mut Buffer, r: Rect) {
     let rot = r.width >= VOL_W + 7;
     let mut x = meio(r, VOL_W + if rot { 7 } else { 0 });
     if rot {
-        x += put(buf, x, r.y, 7, "volume ", fg(theme::MUTED));
+        x += put(buf, x, r.y, 12, t!("volume "), fg(theme::MUTED));
     }
     volume_em(app, buf, x, r.y);
 }
@@ -253,7 +253,7 @@ pub fn volume_centro(app: &mut App, buf: &mut Buffer, r: Rect) {
 /// Aviso de quando não há música.
 pub fn nada_tocando(app: &App, buf: &mut Buffer, r: Rect, y: u16) {
     let p = app.palette;
-    let s = "Nada tocando ainda";
+    let s = t!("Nada tocando ainda");
     put_grad(buf, meio(r, width(s)), y, r.width, s, |t| p.grad3(t), true);
     for (i, l) in wrap(&[dica_biblioteca(app)], r.width.max(10) as usize).iter().enumerate() {
         if y + 2 + (i as u16) < r.bottom() {
@@ -262,7 +262,7 @@ pub fn nada_tocando(app: &App, buf: &mut Buffer, r: Rect, y: u16) {
     }
 }
 pub fn dica_biblioteca(app: &App) -> String {
-    format!("Escolha uma música na Biblioteca ({}) e aperte Enter.", app.keys.label(Action::Biblioteca))
+    tf!("Escolha uma música na Biblioteca ({}) e aperte Enter.", app.keys.label(Action::Biblioteca))
 }
 
 #[cfg(test)]

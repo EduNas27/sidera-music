@@ -28,7 +28,7 @@ Não há outra dependência do sistema: o áudio sai pelo PulseAudio/PipeWire (p
 ```
 # RPM só da versão de terminal (precisa do cargo-generate-rpm: cargo install cargo-generate-rpm)
 cargo build --release && cargo generate-rpm
-# → target/generate-rpm/sidera-musica-tui-1.2.0-1.x86_64.rpm
+# → target/generate-rpm/sidera-musica-tui-1.3.0-1.x86_64.rpm
 
 # Junto com o app gráfico (Sidera Música 1.3.2): na raiz do repositório
 npm run dist:rpm      # compila a TUI, põe o binário em resources/ e cria o link /usr/bin/sidera-musica-tui
@@ -47,6 +47,7 @@ npm run dist:rpm      # compila a TUI, põe o binário em resources/ e cria o li
 | `queue.rs` | a fila e o histórico do desfazer |
 | `lyrics.rs` | letras: `.lrc` (várias marcas, `[offset:]`), `.txt` e embutidas |
 | `sleep.rs` | timer para dormir |
+| `lingua.rs` | as línguas: `t!("…")`, `tf!("… {} …", x)` e `n!("…")` marcam os textos; o português é a chave |
 | `config.rs` | `~/.config/sidera-musica-tui/config.toml` |
 | `library.rs` | fontes (pastas, pendrives, rede), leitura em segundo plano com cache e músicas repetidas |
 | `libview.rs` | árvore da biblioteca (Artistas, Álbuns, Gêneros, Pastas) |
@@ -61,6 +62,15 @@ npm run dist:rpm      # compila a TUI, põe o binário em resources/ e cria o li
 | `audio/dsp.rs` | equalizador de 10 bandas (biquads) e predefinições |
 | `audio/viz.rs` | FFT do visualizador (rustfft) |
 | `ui/` | as telas (`now` com os 5 layouts, `lyrics`, `mini` em pé e deitado, `library`, `lists`, `stats`, `eq`, `settings`, `modal`, `gate`), as peças do player (`player`), o desenho do teclado (`keyboard`) e os desenhos comuns (`widgets`) |
+
+## Outras línguas
+
+Cada língua é um arquivo em `idiomas/` (`en.json`, `es.json`): a chave é a frase em português e o valor é a tradução. O `build.rs` põe todos no programa.
+
+- Texto novo na tela: `t!("Salvar")`; com valores, `tf!("Tocando {}", nome)` (na tradução, `{0}` e `{1}` mudam a ordem). `n!("…")` só marca o texto que também é nome interno; quem mostra chama `lingua::t`.
+- Língua nova: um JSON a mais, com `_nome` (como aparece na escolha), `_decimal` e `_milhar`.
+- `cargo test dicionarios_completos` diz o que falta; `SIDERA_CHAVES=arquivo` grava a lista de frases. `SIDERA_TELAS=pasta cargo test todas_as_telas` grava cada tela em texto, em cada língua.
+- Não se traduzem nomes de músicas, artistas, álbuns, gêneros e playlists.
 
 ## Bibliotecas
 

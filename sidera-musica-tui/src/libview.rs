@@ -45,16 +45,16 @@ pub struct Row {
     pub count: usize,
 }
 
-pub const TABS: [&str; 4] = ["◉ Artistas", "◎ Álbuns", "♫ Gêneros", "▤ Pastas"];
+pub const TABS: [&str; 4] = [n!("◉ Artistas"), n!("◎ Álbuns"), n!("♫ Gêneros"), n!("▤ Pastas")];
 
 fn album_label(t: &Track) -> String {
-    if t.info.album.is_empty() { "Sem álbum".into() } else { t.info.album.clone() }
+    if t.info.album.is_empty() { t!("Sem álbum").into() } else { t.info.album.clone() }
 }
 
 fn albums_of<'a>(tracks: impl Iterator<Item = &'a Track>) -> Vec<Node> {
     let mut m: BTreeMap<String, (String, String, Option<i32>, usize)> = BTreeMap::new();
     for t in tracks {
-        let e = m.entry(t.album_key()).or_insert((album_label(t), t.info.album_artist.clone(), t.info.year, 0));
+        let e = m.entry(t.album_key()).or_insert((album_label(t), crate::lingua::artista(&t.info.album_artist).to_string(), t.info.year, 0));
         e.3 += 1;
         if e.2.is_none() {
             e.2 = t.info.year;
@@ -82,7 +82,7 @@ pub fn build(tab: usize, tracks: &[Track], sources: &[SourceStatus]) -> Vec<Node
         0 => {
             let mut m: BTreeMap<String, (String, Vec<&Track>)> = BTreeMap::new();
             for t in tracks {
-                m.entry(norm(&t.info.album_artist)).or_insert_with(|| (t.info.album_artist.clone(), vec![])).1.push(t);
+                m.entry(norm(&t.info.album_artist)).or_insert_with(|| (crate::lingua::artista(&t.info.album_artist).to_string(), vec![])).1.push(t);
             }
             m.into_iter()
                 .map(|(k, (label, ts))| {
@@ -100,7 +100,7 @@ pub fn build(tab: usize, tracks: &[Track], sources: &[SourceStatus]) -> Vec<Node
         2 => {
             let mut m: BTreeMap<String, (String, Vec<&Track>)> = BTreeMap::new();
             for t in tracks {
-                let g = t.info.genre.clone().unwrap_or_else(|| "Sem gênero".into());
+                let g = t.info.genre.clone().unwrap_or_else(|| t!("Sem gênero").into());
                 m.entry(norm(&g)).or_insert_with(|| (g, vec![])).1.push(t);
             }
             m.into_iter()
@@ -187,7 +187,7 @@ pub fn tracks_of(key: &NodeKey, tracks: &[Track]) -> Vec<usize> {
         .filter(|(_, t)| match key {
             NodeKey::Artist(a) => norm(&t.info.album_artist) == *a,
             NodeKey::Album(k) => t.album_key() == *k,
-            NodeKey::Genre(g) => norm(t.info.genre.as_deref().unwrap_or("Sem gênero")) == *g,
+            NodeKey::Genre(g) => norm(t.info.genre.as_deref().unwrap_or(t!("Sem gênero"))) == *g,
             NodeKey::Folder(p) => t.path.starts_with(p),
         })
         .map(|(i, _)| i)
@@ -212,9 +212,9 @@ pub fn tracks_of(key: &NodeKey, tracks: &[Track]) -> Vec<usize> {
 
 pub fn kind_label(key: &NodeKey) -> &'static str {
     match key {
-        NodeKey::Artist(_) => "ARTISTA",
-        NodeKey::Album(_) => "ÁLBUM",
-        NodeKey::Genre(_) => "GÊNERO",
-        NodeKey::Folder(_) => "PASTA",
+        NodeKey::Artist(_) => t!("ARTISTA"),
+        NodeKey::Album(_) => t!("ÁLBUM"),
+        NodeKey::Genre(_) => t!("GÊNERO"),
+        NodeKey::Folder(_) => t!("PASTA"),
     }
 }

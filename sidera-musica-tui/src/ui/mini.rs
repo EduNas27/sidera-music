@@ -132,7 +132,7 @@ fn deitado(app: &mut App, covers: &mut Covers, f: &mut Frame, full: Rect) {
     y += 1 + l.esp;
     controles(app, buf, linha(y), &TODOS, false, 4);
     y += 1 + l.esp;
-    let rot = put(buf, info.x, y, 7, "volume ", fg(theme::MUTED));
+    let rot = put(buf, info.x, y, 12, t!("volume "), fg(theme::MUTED));
     volume_em(app, buf, info.x + rot, y);
 }
 
@@ -181,10 +181,10 @@ fn baixinho(app: &mut App, covers: &mut Covers, f: &mut Frame, inner: Rect) {
 
 fn nada(app: &App, buf: &mut Buffer, r: Rect, y: u16, centro: bool) {
     let p = app.palette;
-    let play = format!("{} toca a biblioteca toda", app.keys.label(Action::TocarPausar));
-    let back = if app.mini_auto { "Para escolher, aumente a janela".to_string() } else { format!("Para escolher, {} volta às telas", app.keys.label(Action::MiniPlayer)) };
+    let play = tf!("{} toca a biblioteca toda", app.keys.label(Action::TocarPausar));
+    let back = if app.mini_auto { t!("Para escolher, aumente a janela").to_string() } else { tf!("Para escolher, {} volta às telas", app.keys.label(Action::MiniPlayer)) };
     let x = |s: &str| if centro { meio(r, width(s)) } else { r.x };
-    let t = "Nada tocando";
+    let t = t!("Nada tocando");
     put_grad(buf, x(t), y, r.width, t, |s| p.grad3(s), true);
     for (i, (s, c)) in [(play, theme::TEXT), (back, theme::MUTED)].iter().enumerate() {
         let y = y + 1 + i as u16;
@@ -204,13 +204,14 @@ fn larg(d: &Dica) -> u16 {
 fn linhas_de_teclas(app: &App, w: u16, max: usize) -> Vec<Vec<Dica>> {
     let tty = app.report.tty;
     let k = |a: Action| if tty { app.keys.label_simple(a) } else { app.keys.label(a) };
-    let mut itens: Vec<Dica> = vec![(k(Action::TocarPausar), "tocar/pausar"), (super::pair(&k(Action::Anterior), &k(Action::Proxima)), "música"), ("←→".into(), "tempo"), ("↑↓".into(), "volume")];
+    let mut itens: Vec<Dica> = vec![(k(Action::TocarPausar), n!("tocar/pausar")), (super::pair(&k(Action::Anterior), &k(Action::Proxima)), n!("música")), ("←→".into(), n!("tempo")), ("↑↓".into(), n!("volume"))];
     // na janela pequena não dá para voltar às telas
     if !app.mini_auto {
-        itens.push((k(Action::MiniPlayer), "telas"));
+        itens.push((k(Action::MiniPlayer), n!("telas")));
     }
     itens.push((k(Action::Favoritar), "♥"));
-    itens.push((k(Action::Paleta), "comandos"));
+    itens.push((k(Action::Paleta), n!("comandos")));
+    let itens = itens.into_iter().map(|(k, d)| (k, crate::lingua::t(d)));
     let mut v: Vec<Vec<Dica>> = vec![vec![]];
     let mut usado = 0;
     for d in itens {

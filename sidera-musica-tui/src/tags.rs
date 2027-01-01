@@ -72,7 +72,7 @@ pub fn read(path: &Path) -> Info {
         Ok(t) => t,
         Err(_) => {
             info.format = format_name(None, path);
-            info.album_artist = "Artista desconhecido".into();
+            info.album_artist = crate::lingua::SEM_ARTISTA.into();
             info.artist = info.album_artist.clone();
             info.cover = folder_cover(path);
             return info;
@@ -98,7 +98,7 @@ pub fn read(path: &Path) -> Info {
                 info.album = a.trim().to_string();
             }
         }
-        info.album_artist = aa.clone().or(artist.clone()).unwrap_or_else(|| "Artista desconhecido".into());
+        info.album_artist = aa.clone().or(artist.clone()).unwrap_or_else(|| crate::lingua::SEM_ARTISTA.into());
         info.artist = artist.unwrap_or_else(|| info.album_artist.clone());
         info.track_no = tag.track().unwrap_or(0);
         info.track_total = tag.track_total().unwrap_or(0);
@@ -124,7 +124,7 @@ pub fn read(path: &Path) -> Info {
             .find(|p| p.pic_type() == PictureType::CoverFront)
             .or_else(|| tag.pictures().first());
     } else {
-        info.album_artist = "Artista desconhecido".into();
+        info.album_artist = crate::lingua::SEM_ARTISTA.into();
         info.artist = info.album_artist.clone();
     }
     if pic.is_none() {
@@ -192,7 +192,7 @@ pub fn write(path: &Path, e: &Edit) -> Result<(), String> {
         let tt = tagged.primary_tag_type();
         tagged.insert_tag(Tag::new(tt));
     }
-    let tag = tagged.primary_tag_mut().ok_or("o arquivo não aceita tags")?;
+    let tag = tagged.primary_tag_mut().ok_or(t!("o arquivo não aceita tags"))?;
     let set = |tag: &mut Tag, key: ItemKey, v: &Option<String>| {
         if let Some(v) = v {
             if v.trim().is_empty() {
@@ -235,8 +235,8 @@ pub fn write(path: &Path, e: &Edit) -> Result<(), String> {
         }
     }
     if let Some(c) = &e.cover {
-        let mut f = std::fs::File::open(c).map_err(|x| format!("capa: {x}"))?;
-        let mut pic = Picture::from_reader(&mut f).map_err(|x| format!("capa: {x}"))?;
+        let mut f = std::fs::File::open(c).map_err(|x| tf!("capa: {}", x))?;
+        let mut pic = Picture::from_reader(&mut f).map_err(|x| tf!("capa: {}", x))?;
         pic.set_pic_type(PictureType::CoverFront);
         tag.remove_picture_type(PictureType::CoverFront);
         tag.push_picture(pic);

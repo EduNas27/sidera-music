@@ -162,9 +162,9 @@ impl Src {
         }
         let fmt = symphonia::default::get_probe()
             .probe(&hint, mss, FormatOptions::default(), MetadataOptions::default())
-            .map_err(|e| format!("formato não suportado ({e})"))?;
-        let track = fmt.default_track(TrackType::Audio).ok_or("sem faixa de áudio")?;
-        let params = track.codec_params.as_ref().and_then(|p| p.audio()).ok_or("codec desconhecido")?.clone();
+            .map_err(|e| tf!("formato não suportado ({})", e))?;
+        let track = fmt.default_track(TrackType::Audio).ok_or(t!("sem faixa de áudio"))?;
+        let params = track.codec_params.as_ref().and_then(|p| p.audio()).ok_or(t!("codec desconhecido"))?.clone();
         let tid = track.id;
         let tb = track.time_base;
         let rate = params.sample_rate.unwrap_or(44100);
@@ -178,7 +178,7 @@ impl Src {
         }
         let dec = symphonia::default::get_codecs()
             .make_audio_decoder(&params, &AudioDecoderOptions::default())
-            .map_err(|e| format!("codec não suportado ({e})"))?;
+            .map_err(|e| tf!("codec não suportado ({})", e))?;
         Ok(Src {
             path: t.path.clone(),
             fmt,
@@ -387,7 +387,7 @@ fn open_output(name: &str, sh: Arc<Shared>, etx: Sender<Event>) -> Result<Output
     } else {
         h.output_devices().ok().and_then(|mut it| it.find(|d| device_name(d) == name))
     };
-    let dev = dev.or_else(|| h.default_output_device()).ok_or("nenhuma saída de áudio encontrada")?;
+    let dev = dev.or_else(|| h.default_output_device()).ok_or(t!("nenhuma saída de áudio encontrada"))?;
     let cfg = dev.default_output_config().map_err(|e| e.to_string())?;
     let fmt = cfg.sample_format();
     let sc: cpal::StreamConfig = cfg.into();
@@ -409,7 +409,7 @@ fn open_output(name: &str, sh: Arc<Shared>, etx: Sender<Event>) -> Result<Output
         cpal::SampleFormat::I32 => build!(i32),
         cpal::SampleFormat::U16 => build!(u16),
         cpal::SampleFormat::F64 => build!(f64),
-        other => return Err(format!("formato de saída não suportado: {other}")),
+        other => return Err(tf!("formato de saída não suportado: {}", other)),
     }
     .map_err(|e| e.to_string())?;
     stream.play().map_err(|e| e.to_string())?;

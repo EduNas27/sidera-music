@@ -90,7 +90,7 @@ fn local_path(uri: &str) -> Option<PathBuf> {
 /// Monta (se preciso) e devolve a pasta local da fonte de rede.
 pub fn resolve(proto: &str, host: &str, folder: &str, user: &str, domain: &str, password: Option<&str>) -> Result<PathBuf, String> {
     if !util::has_cmd("gio") {
-        return Err("O GVFS (comando gio) não está instalado.".into());
+        return Err(t!("O GVFS (comando gio) não está instalado.").into());
     }
     let u = uri(proto, host, folder, user);
     if let Some(p) = local_path(&u) {
@@ -122,7 +122,7 @@ pub fn resolve(proto: &str, host: &str, folder: &str, user: &str, domain: &str, 
         .last()
         .unwrap_or("")
         .to_string();
-    Err(if msg.is_empty() { "Não foi possível conectar.".into() } else { msg })
+    Err(if msg.is_empty() { t!("Não foi possível conectar.").into() } else { msg })
 }
 
 #[cfg(test)]

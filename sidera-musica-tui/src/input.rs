@@ -13,15 +13,15 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent,
 use std::path::PathBuf;
 
 pub const SETTINGS: [&str; 9] = [
-    "Fontes de música",
-    "Aparência",
-    "Visualizador e capa",
-    "Passagem entre músicas",
-    "ReplayGain",
-    "Velocidade",
-    "Saída de áudio",
-    "Teclas",
-    "Sobre",
+    n!("Fontes de música"),
+    n!("Aparência"),
+    n!("Visualizador e capa"),
+    n!("Passagem entre músicas"),
+    n!("ReplayGain"),
+    n!("Velocidade"),
+    n!("Saída de áudio"),
+    n!("Teclas"),
+    n!("Sobre"),
 ];
 
 fn move_sel(sel: &mut usize, len: usize, d: isize) {
@@ -229,14 +229,14 @@ impl App {
             self.mini = false;
             self.mini_sozinho = false;
             if self.mini_auto {
-                self.toast("Aumente a janela para ver as telas (pelo menos 60×20)");
+                self.toast(t!("Aumente a janela para ver as telas (pelo menos 60×20)"));
                 return;
             }
         }
         match a {
             MiniPlayer => {
                 if self.mini_auto {
-                    self.toast("A janela está pequena: o modo compacto fica até ela crescer");
+                    self.toast(t!("A janela está pequena: o modo compacto fica até ela crescer"));
                 } else {
                     self.mini = !self.mini;
                     self.mini_sozinho = false;
@@ -293,7 +293,7 @@ impl App {
                 if self.player.shared.playing.load(std::sync::atomic::Ordering::Relaxed) {
                     self.toggle_play();
                 } else {
-                    self.toast(format!("Nada em pausa · {} toca", self.keys.label(TocarPausar)));
+                    self.toast(tf!("Nada em pausa · {} toca", self.keys.label(TocarPausar)));
                 }
             }
             Parar => self.stop(),
@@ -348,35 +348,35 @@ impl App {
                 Some(t) => {
                     let dir = t.path.parent().map(util::tilde).unwrap_or_else(|| "~".into());
                     self.modal = Some(Modal::Prompt {
-                        title: format!("Letra de “{}”", t.info.title),
-                        hint: "Caminho do arquivo .lrc ou .txt (→ completa pastas)".into(),
+                        title: tf!("Letra de “{}”", t.info.title),
+                        hint: t!("Caminho do arquivo .lrc ou .txt (→ completa pastas)").into(),
                         value: format!("{dir}/"),
                         purpose: Purpose::ChooseLyrics(t.path),
                     });
                 }
-                None => self.toast("Toque a música antes de escolher a letra"),
+                None => self.toast(t!("Toque a música antes de escolher a letra")),
             },
             Desfazer => self.undo_last(),
             SalvarFila if self.screen == Screen::Equalizador && !self.mini => self.modal = Some(self.preset_prompt()),
             SalvarFila => {
                 let items: Vec<Item> = self.queue.items.iter().filter_map(|id| self.track(*id)).map(Item::from_track).collect();
                 if items.is_empty() {
-                    self.toast("A fila está vazia: nada para salvar");
+                    self.toast(t!("A fila está vazia: nada para salvar"));
                 } else {
-                    let title = format!("Salvar a fila como playlist ({})", util::plural(items.len(), "música", "músicas"));
-                    self.modal = Some(Modal::Prompt { title, hint: "Nome da playlist".into(), value: String::new(), purpose: Purpose::NewPlaylist(items) });
+                    let title = tf!("Salvar a fila como playlist ({})", util::plural(items.len(), t!("música"), t!("músicas")));
+                    self.modal = Some(Modal::Prompt { title, hint: t!("Nome da playlist").into(), value: String::new(), purpose: Purpose::NewPlaylist(items) });
                 }
             }
             LimparFila if self.screen == Screen::Equalizador && !self.mini => self.delete_preset(),
             LimparFila => {
                 if self.queue.items.is_empty() {
-                    self.toast("A fila já está vazia");
+                    self.toast(t!("A fila já está vazia"));
                 } else {
-                    let resto = if self.is_playing() { "A música que está tocando continua." } else { "" };
+                    let resto = if self.is_playing() { t!("A música que está tocando continua.") } else { "" };
                     self.modal = Some(Modal::Confirm {
-                        title: "Limpar a fila".into(),
-                        text: vec![format!("Tirar {} da fila? {resto}", util::plural(self.queue.items.len(), "música", "músicas")), format!("{} desfaz.", self.keys.label(Desfazer))],
-                        yes: "Limpar".into(),
+                        title: t!("Limpar a fila").into(),
+                        text: vec![tf!("Tirar {} da fila? {}", util::plural(self.queue.items.len(), t!("música"), t!("músicas")), resto), tf!("{} desfaz.", self.keys.label(Desfazer))],
+                        yes: t!("Limpar").into(),
                         action: Confirmed::ClearQueue,
                         sel: 0,
                     });
@@ -395,51 +395,51 @@ impl App {
                         self.select_current();
                     }
                 }
-                None => self.toast("Nada tocando"),
+                None => self.toast(t!("Nada tocando")),
             },
             AtualizarBiblioteca => {
                 self.rescan();
-                self.toast("Atualizando a biblioteca…");
+                self.toast(t!("Atualizando a biblioteca…"));
             }
             VisualizadorLigado => {
                 self.cfg.visualizador_ligado = !self.cfg.visualizador_ligado;
-                self.toast(if self.cfg.visualizador_ligado { "Visualizador ligado" } else { "Visualizador desligado" });
+                self.toast(if self.cfg.visualizador_ligado { t!("Visualizador ligado") } else { t!("Visualizador desligado") });
                 self.save_cfg();
             }
             NovaPlaylist => {
-                self.modal = Some(Modal::Prompt { title: "Nova playlist".into(), hint: "Nome da playlist".into(), value: String::new(), purpose: Purpose::NewPlaylist(vec![]) });
+                self.modal = Some(Modal::Prompt { title: t!("Nova playlist").into(), hint: t!("Nome da playlist").into(), value: String::new(), purpose: Purpose::NewPlaylist(vec![]) });
             }
             ImportarPlaylist => {
                 let start = crate::library::music_candidates().first().map(|p| util::tilde(p)).unwrap_or_else(|| "~".into());
-                self.modal = Some(Modal::Prompt { title: "Importar playlist M3U/M3U8".into(), hint: "Caminho do arquivo .m3u8 ou .m3u (→ completa pastas)".into(), value: format!("{start}/"), purpose: Purpose::ImportM3u });
+                self.modal = Some(Modal::Prompt { title: t!("Importar playlist M3U/M3U8").into(), hint: t!("Caminho do arquivo .m3u8 ou .m3u (→ completa pastas)").into(), value: format!("{start}/"), purpose: Purpose::ImportM3u });
             }
             ExportarPlaylist => {
                 if self.screen != Screen::Playlists {
-                    self.toast("Escolha a playlist na tela Playlists para exportar");
+                    self.toast(t!("Escolha a playlist na tela Playlists para exportar"));
                     return;
                 }
                 let name = self.pl_name(self.pl_sel);
                 let dir = crate::library::music_candidates().first().map(|p| util::tilde(p)).unwrap_or_else(|| "~".into());
                 let safe: String = name.chars().map(|c| if "/\\:*?\"<>|".contains(c) { ' ' } else { c }).collect();
-                self.modal = Some(Modal::Prompt { title: "Exportar playlist".into(), hint: "Salvar como (.m3u8)".into(), value: format!("{dir}/{}.m3u8", safe.trim()), purpose: Purpose::ExportM3u(self.pl_sel) });
+                self.modal = Some(Modal::Prompt { title: t!("Exportar playlist").into(), hint: t!("Salvar como (.m3u8)").into(), value: format!("{dir}/{}.m3u8", safe.trim()), purpose: Purpose::ExportM3u(self.pl_sel) });
             }
             Visualizador => {
                 self.cfg.visualizador = if self.cfg.visualizador == Visual::Barras { Visual::Ondas } else { Visual::Barras };
-                self.toast(if self.cfg.visualizador == Visual::Barras { "Visualizador em barras" } else { "Visualizador em ondas" });
+                self.toast(if self.cfg.visualizador == Visual::Barras { t!("Visualizador em barras") } else { t!("Visualizador em ondas") });
                 self.save_cfg();
             }
             CorDaCapa => {
                 self.cfg.cor = if self.cfg.cor == CorModo::Capa { CorModo::Sidera } else { CorModo::Capa };
                 self.update_palette();
-                self.toast(if self.cfg.cor == CorModo::Capa { "Cor de destaque: da capa" } else { "Cor de destaque: do Sidera" });
+                self.toast(if self.cfg.cor == CorModo::Capa { t!("Cor de destaque: da capa") } else { t!("Cor de destaque: do Sidera") });
                 self.save_cfg();
             }
             Sair => {
                 if self.is_playing() {
                     self.modal = Some(Modal::Confirm {
-                        title: "Sair do Sidera Música".into(),
-                        text: vec!["Uma música está tocando. Sair mesmo assim?".into()],
-                        yes: "Sair".into(),
+                        title: t!("Sair do Sidera Música").into(),
+                        text: vec![t!("Uma música está tocando. Sair mesmo assim?").into()],
+                        yes: t!("Sair").into(),
                         action: Confirmed::Quit,
                         sel: 0,
                     });
@@ -450,7 +450,7 @@ impl App {
             FiltrarBiblioteca => {
                 self.act(Biblioteca);
                 if self.screen == Screen::Biblioteca && !self.mini_auto {
-                    self.modal = Some(Modal::Prompt { title: "Filtrar a biblioteca".into(), hint: "Digite parte do nome; cancelar limpa o filtro".into(), value: self.lib_filter.clone(), purpose: Purpose::LibFilter });
+                    self.modal = Some(Modal::Prompt { title: t!("Filtrar a biblioteca").into(), hint: t!("Digite parte do nome; cancelar limpa o filtro").into(), value: self.lib_filter.clone(), purpose: Purpose::LibFilter });
                 }
             }
             Favoritar => {
@@ -508,7 +508,7 @@ impl App {
     /// N: seleciona a música que está tocando na lista da tela atual.
     fn go_to_current(&mut self) {
         let Some(id) = self.now.as_ref().map(|t| t.id) else {
-            self.toast("Nada tocando");
+            self.toast(t!("Nada tocando"));
             return;
         };
         let ti = self.by_id.get(&id).copied();
@@ -554,12 +554,12 @@ impl App {
                 true
             }
             _ => {
-                self.toast("Esta tela não tem lista de músicas");
+                self.toast(t!("Esta tela não tem lista de músicas"));
                 return;
             }
         };
         if !found {
-            self.toast("A música que está tocando não está nesta lista");
+            self.toast(t!("A música que está tocando não está nesta lista"));
         }
     }
     /// Seleciona a música atual na lista da direita da Biblioteca, se ela estiver lá.
@@ -606,7 +606,7 @@ impl App {
                             self.queue.items.insert(p2 + 1, id);
                             self.q_sel = p2 + 1;
                             self.send_next();
-                            self.toast("Toca a seguir");
+                            self.toast(t!("Toca a seguir"));
                         }
                     }
                     return;
@@ -622,9 +622,9 @@ impl App {
             EditarTags if self.screen == Screen::Playlists && self.pl_focus == Focus::Left => match self.pl_sel.checked_sub(AUTO_PLAYLISTS.len()) {
                 Some(u) if u < self.store.playlists.len() => {
                     let name = self.store.playlists[u].name.clone();
-                    self.modal = Some(Modal::Prompt { title: "Renomear playlist".into(), hint: "Novo nome".into(), value: name, purpose: Purpose::RenamePlaylist(u) });
+                    self.modal = Some(Modal::Prompt { title: t!("Renomear playlist").into(), hint: t!("Novo nome").into(), value: name, purpose: Purpose::RenamePlaylist(u) });
                 }
-                _ => self.toast("As playlists automáticas não podem ser renomeadas"),
+                _ => self.toast(t!("As playlists automáticas não podem ser renomeadas")),
             },
             EditarTags => {
                 let album = match self.screen {
@@ -636,7 +636,7 @@ impl App {
                 if album && self.screen == Screen::Biblioteca {
                     // só faz sentido editar "o álbum" quando o item é um álbum
                     if !matches!(self.lib_rows.get(self.lib_sel).map(|r| &r.key), Some(NodeKey::Album(_))) {
-                        self.toast("Escolha um álbum (ou uma música) para editar");
+                        self.toast(t!("Escolha um álbum (ou uma música) para editar"));
                         return;
                     }
                 }
@@ -650,9 +650,9 @@ impl App {
                 Screen::Equalizador => self.eq_action(a),
                 Screen::Estatisticas if a == Remover => {
                     self.modal = Some(Modal::Confirm {
-                        title: "Apagar histórico".into(),
-                        text: vec!["Apagar todas as estatísticas e o histórico?".into(), "As favoritas e as playlists continuam.".into()],
-                        yes: "Apagar".into(),
+                        title: t!("Apagar histórico").into(),
+                        text: vec![t!("Apagar todas as estatísticas e o histórico?").into(), t!("As favoritas e as playlists continuam.").into()],
+                        yes: t!("Apagar").into(),
                         action: Confirmed::ClearStats,
                         sel: 1,
                     });
@@ -712,14 +712,14 @@ impl App {
             Remover => {
                 if *origem == crate::lyrics::Origem::App {
                     self.modal = Some(Modal::Confirm {
-                        title: "Remover a letra".into(),
-                        text: vec!["Remover a letra escolhida no app para esta música? O arquivo de onde ela veio não é apagado.".into()],
-                        yes: "Remover".into(),
+                        title: t!("Remover a letra").into(),
+                        text: vec![t!("Remover a letra escolhida no app para esta música? O arquivo de onde ela veio não é apagado.").into()],
+                        yes: t!("Remover").into(),
                         action: Confirmed::RemoveLyrics(track),
                         sel: 0,
                     });
                 } else {
-                    self.toast("Esta letra vem do arquivo da música, não do app");
+                    self.toast(t!("Esta letra vem do arquivo da música, não do app"));
                 }
                 return;
             }
@@ -817,7 +817,7 @@ impl App {
             }
             Inicio => self.q_sel = self.queue_visible().first().copied().unwrap_or(0),
             Fim => self.q_sel = self.queue_visible().last().copied().unwrap_or(0),
-            SubirItem | DescerItem if self.so_favoritas => self.toast("Mostre todas as músicas para mudar a ordem"),
+            SubirItem | DescerItem if self.so_favoritas => self.toast(t!("Mostre todas as músicas para mudar a ordem")),
             Tocar | Abrir => {
                 if self.q_sel < len {
                     self.queue.pos = Some(self.q_sel);
@@ -927,14 +927,14 @@ impl App {
                 if let Some(u) = user {
                     let name = self.store.playlists[u].name.clone();
                     self.modal = Some(Modal::Confirm {
-                        title: "Excluir playlist".into(),
-                        text: vec![format!("Excluir a playlist “{name}”? As músicas continuam na biblioteca.")],
-                        yes: "Excluir".into(),
+                        title: t!("Excluir playlist").into(),
+                        text: vec![tf!("Excluir a playlist “{}”? As músicas continuam na biblioteca.", name)],
+                        yes: t!("Excluir").into(),
                         action: Confirmed::DeletePlaylist(u),
                         sel: 0,
                     });
                 } else {
-                    self.toast("As playlists automáticas não podem ser excluídas");
+                    self.toast(t!("As playlists automáticas não podem ser excluídas"));
                 }
             }
             (Focus::Right, Fechar) => self.pl_focus = Focus::Left,
@@ -944,7 +944,7 @@ impl App {
             }
             (Focus::Right, Inicio) => self.pl_item_sel = self.pl_visible(&self.pl_tracks(self.pl_sel)).first().copied().unwrap_or(0),
             (Focus::Right, Fim) => self.pl_item_sel = self.pl_visible(&self.pl_tracks(self.pl_sel)).last().copied().unwrap_or(0),
-            (Focus::Right, SubirItem) | (Focus::Right, DescerItem) if self.so_favoritas => self.toast("Mostre todas as músicas para mudar a ordem"),
+            (Focus::Right, SubirItem) | (Focus::Right, DescerItem) if self.so_favoritas => self.toast(t!("Mostre todas as músicas para mudar a ordem")),
             (Focus::Right, Tocar) | (Focus::Right, Abrir) => {
                 let t = self.pl_tracks(self.pl_sel);
                 let start = t[..self.pl_item_sel.min(t.len())].iter().filter(|x| x.0.is_some()).count();
@@ -966,7 +966,7 @@ impl App {
                 if let Some(u) = user {
                     if self.pl_item_sel < self.store.playlists[u].items.len() {
                         let item = self.store.playlists[u].items.remove(self.pl_item_sel);
-                        self.toast(format!("“{}” saiu da playlist · {} desfaz", item.title, self.keys.label(Desfazer)));
+                        self.toast(tf!("“{}” saiu da playlist · {} desfaz", item.title, self.keys.label(Desfazer)));
                         self.undo.push(Desfeito::PlaylistItem { playlist: self.store.playlists[u].id.clone(), i: self.pl_item_sel, item });
                         move_sel(&mut self.pl_item_sel, self.store.playlists[u].items.len(), 0);
                         self.save_playlists();
@@ -1004,18 +1004,18 @@ impl App {
     fn delete_preset(&mut self) {
         let n = self.cfg.eq.predefinicao.clone();
         if self.cfg.eq_salvas.contains_key(&n) {
-            self.modal = Some(Modal::Confirm { title: "Excluir predefinição".into(), text: vec![format!("Excluir “{n}”?")], yes: "Excluir".into(), action: Confirmed::DeleteEqPreset(n), sel: 0 });
+            self.modal = Some(Modal::Confirm { title: t!("Excluir predefinição").into(), text: vec![tf!("Excluir “{}”?", n)], yes: t!("Excluir").into(), action: Confirmed::DeleteEqPreset(n), sel: 0 });
         } else {
-            self.toast("Só as predefinições salvas por você podem ser excluídas");
+            self.toast(t!("Só as predefinições salvas por você podem ser excluídas"));
         }
     }
     fn preset_prompt(&self) -> Modal {
-        Modal::Prompt { title: "Salvar predefinição".into(), hint: "Nome da predefinição".into(), value: String::new(), purpose: Purpose::EqSaveAs }
+        Modal::Prompt { title: t!("Salvar predefinição").into(), hint: t!("Nome da predefinição").into(), value: String::new(), purpose: Purpose::EqSaveAs }
     }
 
     pub fn eq_toggle(&mut self) {
         self.cfg.eq.ligado = !self.cfg.eq.ligado;
-        self.toast(if self.cfg.eq.ligado { "Equalizador ligado" } else { "Equalizador desligado" });
+        self.toast(if self.cfg.eq.ligado { t!("Equalizador ligado") } else { t!("Equalizador desligado") });
         self.apply_eq();
     }
 
@@ -1025,7 +1025,7 @@ impl App {
             self.cfg.eq.pre = v;
         } else {
             self.cfg.eq.ganhos[band - 1] = v;
-            self.cfg.eq.predefinicao = "Personalizado".into();
+            self.cfg.eq.predefinicao = n!("Personalizado").into();
         }
         self.cfg.eq.ligado = true;
         self.apply_eq();
@@ -1058,7 +1058,7 @@ impl App {
     pub fn set_rows(&self) -> usize {
         match self.set_section {
             0 => self.sources.len().max(self.cfg.fontes.len()) + 3,
-            1 => 6,
+            1 => 7,
             2 => 7,
             3 => 13,
             4 => 3,
@@ -1133,21 +1133,21 @@ impl App {
                     if let Some((id, name, saved)) = rows.get(self.set_sel) {
                         if *saved {
                             self.modal = Some(Modal::Confirm {
-                                title: "Remover fonte".into(),
-                                text: vec![format!("Tirar “{name}” da biblioteca? Os arquivos não são apagados.")],
-                                yes: "Remover".into(),
+                                title: t!("Remover fonte").into(),
+                                text: vec![tf!("Tirar “{}” da biblioteca? Os arquivos não são apagados.", name)],
+                                yes: t!("Remover").into(),
                                 action: Confirmed::RemoveSource(id.clone()),
                                 sel: 0,
                             });
                         } else {
-                            self.toast("Pendrives e HDs externos saem sozinhos ao desconectar");
+                            self.toast(t!("Pendrives e HDs externos saem sozinhos ao desconectar"));
                         }
                     }
                 } else if self.set_section == 7 {
                     if let Some(Linha::Funcao(act)) = keys::linhas().get(self.set_sel).copied() {
                         self.keys.reset(act);
                         self.save_cfg();
-                        self.toast(format!("{}: tecla padrão", act.nome()));
+                        self.toast(tf!("{}: tecla padrão", act.nome()));
                     }
                 }
             }
@@ -1164,19 +1164,19 @@ impl App {
                 if i < rows.len() {
                     let (id, name, saved) = rows[i].clone();
                     if d == 0 && saved {
-                        self.modal = Some(Modal::Prompt { title: "Renomear fonte".into(), hint: "Novo nome".into(), value: name, purpose: Purpose::RenameSource(id) });
+                        self.modal = Some(Modal::Prompt { title: t!("Renomear fonte").into(), hint: t!("Novo nome").into(), value: name, purpose: Purpose::RenameSource(id) });
                     }
                 } else {
                     match i - rows.len() {
                         0 => {
                             let start = util::tilde(&util::home());
-                            self.modal = Some(Modal::Prompt { title: "Adicionar pasta ou HD".into(), hint: "Caminho da pasta (Tab completa)".into(), value: format!("{start}/"), purpose: Purpose::AddFolder });
+                            self.modal = Some(Modal::Prompt { title: t!("Adicionar pasta ou HD").into(), hint: t!("Caminho da pasta (Tab completa)").into(), value: format!("{start}/"), purpose: Purpose::AddFolder });
                         }
                         1 => self.network_form(),
                         _ if self.scanning => self.cancel_scan(),
                         _ => {
                             self.rescan();
-                            self.toast("Atualizando a biblioteca…");
+                            self.toast(t!("Atualizando a biblioteca…"));
                         }
                     }
                 }
@@ -1190,7 +1190,7 @@ impl App {
                         self.cfg.cor = modes[(cur + step).rem_euclid(3) as usize];
                     }
                     1 => {
-                        self.modal = Some(Modal::Prompt { title: "Cor própria".into(), hint: "Cor em hexadecimal, como #5B8CFF".into(), value: self.cfg.cor_propria.clone(), purpose: Purpose::CustomColor });
+                        self.modal = Some(Modal::Prompt { title: t!("Cor própria").into(), hint: t!("Cor em hexadecimal, como #5B8CFF").into(), value: self.cfg.cor_propria.clone(), purpose: Purpose::CustomColor });
                         return;
                     }
                     2 => {
@@ -1198,7 +1198,19 @@ impl App {
                     }
                     3 => self.cfg.layout_padrao = self.cfg.layout_padrao.passo(if d == 0 { 1 } else { d as isize }),
                     4 => self.cfg.layout_lembrar = !self.cfg.layout_lembrar,
-                    _ => self.cfg.painel_fila = !self.cfg.painel_fila,
+                    5 => self.cfg.painel_fila = !self.cfg.painel_fila,
+                    _ => {
+                        let v = crate::lingua::opcoes();
+                        let cur = v.iter().position(|x| x.0 == self.cfg.idioma).unwrap_or(0) as i32;
+                        self.cfg.idioma = v[(cur + if d == 0 { 1 } else { d }).rem_euclid(v.len() as i32) as usize].0.clone();
+                        crate::lingua::usar(&self.cfg.idioma);
+                        // os nomes montados uma vez só ("Sem álbum", resultados da busca) entram na língua nova
+                        self.lib_trees = [None, None, None, None];
+                        self.dirty_lib = true;
+                        if !self.search.is_empty() {
+                            self.run_search();
+                        }
+                    }
                 }
                 self.update_palette();
                 self.save_cfg();
@@ -1247,7 +1259,7 @@ impl App {
                 Some(Linha::Restaurar) => {
                     self.keys.reset_all();
                     self.save_cfg();
-                    self.toast("Todas as teclas voltaram ao padrão");
+                    self.toast(t!("Todas as teclas voltaram ao padrão"));
                 }
                 Some(Linha::Funcao(a)) if d == 0 => self.modal = Some(Modal::KeyCapture(*a)),
                 _ => {}
@@ -1256,7 +1268,7 @@ impl App {
                 if i == 0 {
                     let deps = self.report.installable();
                     if deps.is_empty() {
-                        self.toast("Nada para instalar: o terminal está completo");
+                        self.toast(t!("Nada para instalar: o terminal está completo"));
                     } else {
                         self.request_install(deps);
                     }
@@ -1324,7 +1336,7 @@ impl App {
         match row {
             PaletteRow::Funcao(a) => {
                 if (self.mini || self.mini_auto) && precisa_da_lista(a) {
-                    self.toast(format!("“{}” precisa de uma lista na tela · {} sai do modo compacto", a.nome(), self.keys.label(Action::MiniPlayer)));
+                    self.toast(tf!("“{}” precisa de uma lista na tela · {} sai do modo compacto", a.nome(), self.keys.label(Action::MiniPlayer)));
                 } else {
                     self.act(a);
                 }
@@ -1439,7 +1451,7 @@ impl App {
                     KeyCode::Down | KeyCode::Char('j') => sel = (sel + 1) % n,
                     KeyCode::Enter => {
                         if sel == 0 {
-                            self.modal = Some(Modal::Prompt { title: "Nova playlist".into(), hint: "Nome da playlist".into(), value: String::new(), purpose: Purpose::NewPlaylist(items) });
+                            self.modal = Some(Modal::Prompt { title: t!("Nova playlist").into(), hint: t!("Nome da playlist").into(), value: String::new(), purpose: Purpose::NewPlaylist(items) });
                         } else {
                             self.add_to_playlist(sel - 1, items);
                         }
@@ -1458,7 +1470,7 @@ impl App {
                     KeyCode::Char('o') => {
                         self.first_run_done(cands);
                         let start = util::tilde(&util::home());
-                        self.modal = Some(Modal::Prompt { title: "Escolher outra pasta".into(), hint: "Caminho da pasta (Tab completa)".into(), value: format!("{start}/"), purpose: Purpose::AddFolder });
+                        self.modal = Some(Modal::Prompt { title: t!("Escolher outra pasta").into(), hint: t!("Caminho da pasta (Tab completa)").into(), value: format!("{start}/"), purpose: Purpose::AddFolder });
                         return;
                     }
                     KeyCode::Char('p') => {
@@ -1476,7 +1488,7 @@ impl App {
                         } else {
                             self.first_run_done(cands);
                             let start = util::tilde(&util::home());
-                            self.modal = Some(Modal::Prompt { title: "Escolher outra pasta".into(), hint: "Caminho da pasta (Tab completa)".into(), value: format!("{start}/"), purpose: Purpose::AddFolder });
+                            self.modal = Some(Modal::Prompt { title: t!("Escolher outra pasta").into(), hint: t!("Caminho da pasta (Tab completa)").into(), value: format!("{start}/"), purpose: Purpose::AddFolder });
                             return;
                         }
                     }
@@ -1579,13 +1591,13 @@ impl App {
                     self.undo.push(Desfeito::PlaylistExcluida { i: u, playlist: p.clone() });
                     self.save_playlists();
                     self.pl_sel = self.pl_sel.min(self.pl_count().saturating_sub(1));
-                    self.toast(format!("Playlist “{}” excluída", p.name));
+                    self.toast(tf!("Playlist “{}” excluída", p.name));
                 }
             }
             Confirmed::ClearStats => {
                 self.stats = Default::default();
                 self.stats.save();
-                self.toast("Histórico apagado");
+                self.toast(t!("Histórico apagado"));
             }
             Confirmed::RemoveSource(id) => {
                 self.cfg.fontes.retain(|s| s.id() != id);
@@ -1598,11 +1610,11 @@ impl App {
             Confirmed::RemoveLyrics(p) => {
                 let _ = std::fs::remove_file(crate::lyrics::escolhida(&p));
                 self.load_lyrics();
-                self.toast("Letra removida");
+                self.toast(t!("Letra removida"));
             }
             Confirmed::DeleteEqPreset(n) => {
                 self.cfg.eq_salvas.remove(&n);
-                self.cfg.eq.predefinicao = "Personalizado".into();
+                self.cfg.eq.predefinicao = n!("Personalizado").into();
                 self.save_cfg();
             }
         }
@@ -1625,9 +1637,9 @@ impl App {
                     self.cfg.letra = true;
                     self.save_cfg();
                     self.load_lyrics();
-                    self.toast("Letra guardada para esta música");
+                    self.toast(t!("Letra guardada para esta música"));
                 }
-                Err(e) => self.toast(format!("Não deu para usar a letra: {e}")),
+                Err(e) => self.toast(tf!("Não deu para usar a letra: {}", e)),
             },
             Purpose::RenamePlaylist(u) => {
                 if let (Some(pl), false) = (self.store.playlists.get_mut(u), v2.is_empty()) {
@@ -1658,14 +1670,14 @@ impl App {
                     self.update_palette();
                     self.save_cfg();
                 }
-                None => self.toast("Cor inválida: use o formato #5B8CFF"),
+                None => self.toast(t!("Cor inválida: use o formato #5B8CFF")),
             },
             Purpose::EqSaveAs => {
                 if !v2.is_empty() {
                     self.cfg.eq_salvas.insert(v2.clone(), self.cfg.eq.ganhos);
                     self.cfg.eq.predefinicao = v2;
                     self.save_cfg();
-                    self.toast("Predefinição salva");
+                    self.toast(t!("Predefinição salva"));
                 }
             }
             Purpose::ImportM3u => {
@@ -1678,14 +1690,14 @@ impl App {
                         self.new_playlist(name.clone(), items);
                         self.pl_sel = self.pl_count() - 1;
                         self.modal = Some(Modal::Message {
-                            title: "Playlist importada".into(),
+                            title: t!("Playlist importada").into(),
                             lines: vec![
-                                format!("“{name}”: {} de {} achadas na biblioteca.", found, util::plural(total, "música", "músicas")),
-                                if found < total { "As que faltam ficam marcadas e aparecem sozinhas quando entrarem na biblioteca.".into() } else { String::new() },
+                                tf!("“{}”: {} de {} achadas na biblioteca.", name, found, util::plural(total, t!("música"), t!("músicas"))),
+                                if found < total { t!("As que faltam ficam marcadas e aparecem sozinhas quando entrarem na biblioteca.").into() } else { String::new() },
                             ],
                         });
                     }
-                    Err(e) => self.toast(format!("Não deu para abrir: {e}")),
+                    Err(e) => self.toast(tf!("Não deu para abrir: {}", e)),
                 }
             }
             Purpose::ExportM3u(idx) => {
@@ -1700,8 +1712,8 @@ impl App {
                     .collect();
                 let txt = playlists::export_m3u(&self.pl_name(idx), &items);
                 match std::fs::write(&path, txt) {
-                    Ok(_) => self.toast(format!("Exportada para {}", util::tilde(&path))),
-                    Err(e) => self.toast(format!("Não deu para salvar: {e}")),
+                    Ok(_) => self.toast(tf!("Exportada para {}", util::tilde(&path))),
+                    Err(e) => self.toast(tf!("Não deu para salvar: {}", e)),
                 }
             }
         }
@@ -1948,7 +1960,7 @@ impl App {
             }
             Modal::PickPlaylist { items, .. } => {
                 if i == 0 {
-                    self.modal = Some(Modal::Prompt { title: "Nova playlist".into(), hint: "Nome da playlist".into(), value: String::new(), purpose: Purpose::NewPlaylist(items) });
+                    self.modal = Some(Modal::Prompt { title: t!("Nova playlist").into(), hint: t!("Nome da playlist").into(), value: String::new(), purpose: Purpose::NewPlaylist(items) });
                 } else {
                     self.add_to_playlist(i - 1, items);
                 }
@@ -1963,7 +1975,7 @@ impl App {
                         1 => {
                             self.first_run_done(cands);
                             let start = util::tilde(&util::home());
-                            self.modal = Some(Modal::Prompt { title: "Escolher outra pasta".into(), hint: "Caminho da pasta (Tab completa)".into(), value: format!("{start}/"), purpose: Purpose::AddFolder });
+                            self.modal = Some(Modal::Prompt { title: t!("Escolher outra pasta").into(), hint: t!("Caminho da pasta (Tab completa)").into(), value: format!("{start}/"), purpose: Purpose::AddFolder });
                         }
                         _ => self.first_run_done(vec![]),
                     }
@@ -2006,7 +2018,7 @@ fn palette_actions(q: &str) -> Vec<Action> {
     let mut v: Vec<Action> = keys::all()
         .filter(|a| *a != Action::Paleta)
         .filter(|a| {
-            let n = util::norm(a.nome());
+            let n = util::norm(&format!("{} {}", a.nome(), a.nome_pt()));
             q.split(' ').all(|w| n.contains(w))
         })
         .collect();
@@ -2019,7 +2031,7 @@ fn palette_actions(q: &str) -> Vec<Action> {
 /// "Layout: Clássico", "Layout: Palco"… que batem com o texto.
 fn palette_layouts(q: &str) -> Vec<Layout> {
     let bate = |l: &Layout| {
-        let n = util::norm(&format!("Layout: {}", l.nome()));
+        let n = util::norm(&format!("{} layout", tf!("Layout: {}", l.nome())));
         q.split(' ').all(|w| n.contains(w))
     };
     Layout::TODOS.into_iter().filter(bate).collect()

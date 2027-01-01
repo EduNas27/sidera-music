@@ -111,14 +111,14 @@ pub fn local_hm() -> String {
 }
 
 /// 3:07, 1:02:03
-/// Taxa em kHz, do jeito brasileiro: 48000 → "48", 44100 → "44,1".
+/// Taxa em kHz, com o separador da língua: 48000 → "48", 44100 → "44,1".
 pub fn fmt_khz(hz: u32) -> String {
-    format!("{:.1}", hz as f32 / 1000.0).replace('.', ",").replace(",0", "")
+    format!("{:.1}", hz as f32 / 1000.0).replace(".0", "").replace('.', crate::lingua::decimal())
 }
 
 /// 1.0 → "1", 1.25 → "1,25"
 pub fn fmt_speed(v: f32) -> String {
-    format!("{v:.2}").trim_end_matches('0').trim_end_matches('.').replace('.', ",")
+    format!("{v:.2}").trim_end_matches('0').trim_end_matches('.').replace('.', crate::lingua::decimal())
 }
 
 pub fn fmt_dur(secs: f64) -> String {
@@ -147,7 +147,7 @@ pub fn fmt_int(n: usize) -> String {
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
         if i > 0 && (s.len() - i) % 3 == 0 {
-            out.push('.');
+            out.push_str(crate::lingua::milhar());
         }
         out.push(c);
     }

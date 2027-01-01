@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 pub const OPCOES: [(&str, Option<u64>); 6] =
-    [("15 minutos", Some(15)), ("30 minutos", Some(30)), ("45 minutos", Some(45)), ("60 minutos", Some(60)), ("90 minutos", Some(90)), ("No fim desta música", None)];
+    [(n!("15 minutos"), Some(15)), (n!("30 minutos"), Some(30)), (n!("45 minutos"), Some(45)), (n!("60 minutos"), Some(60)), (n!("90 minutos"), Some(90)), (n!("No fim desta música"), None)];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Dormir {

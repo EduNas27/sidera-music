@@ -104,23 +104,23 @@ impl Historico {
             match d {
                 Desfeito::FilaItem { i, id, nome } => {
                     fila.insert(i, id);
-                    return Some((format!("“{nome}” voltou para a fila"), false));
+                    return Some((tf!("“{}” voltou para a fila", nome), false));
                 }
                 Desfeito::FilaLimpa(q) => {
                     let n = q.items.len();
                     fila.restore(q);
-                    return Some((format!("A fila voltou ({})", crate::util::plural(n, "música", "músicas")), false));
+                    return Some((tf!("A fila voltou ({})", crate::util::plural(n, t!("música"), t!("músicas"))), false));
                 }
                 Desfeito::PlaylistItem { playlist, i, item } => {
                     // a playlist pode ter sido excluída depois: tenta a remoção anterior
                     if let Some(p) = store.playlists.iter_mut().find(|p| p.id == playlist) {
-                        let msg = format!("“{}” voltou para “{}”", item.title, p.name);
+                        let msg = tf!("“{}” voltou para “{}”", item.title, p.name);
                         p.items.insert(i.min(p.items.len()), item);
                         return Some((msg, true));
                     }
                 }
                 Desfeito::PlaylistExcluida { i, playlist } => {
-                    let msg = format!("A playlist “{}” voltou", playlist.name);
+                    let msg = tf!("A playlist “{}” voltou", playlist.name);
                     store.playlists.insert(i.min(store.playlists.len()), playlist);
                     return Some((msg, true));
                 }

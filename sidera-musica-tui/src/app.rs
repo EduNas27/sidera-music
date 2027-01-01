@@ -34,15 +34,15 @@ pub enum Screen {
     Ajuda,
 }
 pub const SCREENS: [(Screen, &str, &str, &str); 9] = [
-    (Screen::Fila, "F2", "Fila", "Fila"),
-    (Screen::Biblioteca, "F3", "Biblioteca", "Biblioteca"),
-    (Screen::Tocando, "F4", "Tocando agora", "Tocando"),
-    (Screen::Busca, "F5", "Busca", "Busca"),
-    (Screen::Playlists, "F6", "Playlists", "Playlists"),
-    (Screen::Estatisticas, "F7", "Estatísticas", "Estat."),
-    (Screen::Equalizador, "F8", "Equalizador", "EQ"),
-    (Screen::Config, "F9", "Configurações", "Config."),
-    (Screen::Ajuda, "F1", "Ajuda", "Ajuda"),
+    (Screen::Fila, "F2", n!("Fila"), n!("Fila")),
+    (Screen::Biblioteca, "F3", n!("Biblioteca"), n!("Biblioteca")),
+    (Screen::Tocando, "F4", n!("Tocando agora"), n!("Tocando")),
+    (Screen::Busca, "F5", n!("Busca"), n!("Busca")),
+    (Screen::Playlists, "F6", n!("Playlists"), n!("Playlists")),
+    (Screen::Estatisticas, "F7", n!("Estatísticas"), n!("Estat.")),
+    (Screen::Equalizador, "F8", n!("Equalizador"), "EQ"),
+    (Screen::Config, "F9", n!("Configurações"), n!("Config.")),
+    (Screen::Ajuda, "F1", n!("Ajuda"), n!("Ajuda")),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -317,11 +317,11 @@ pub enum SearchRow {
 }
 
 pub const AUTO_PLAYLISTS: [(&str, &str); 5] = [
-    ("Favoritas", "As músicas com ♥"),
-    ("Mais tocadas", "As 50 que você mais ouviu"),
-    ("Tocadas recentemente", "O que você ouviu por último"),
-    ("Nunca tocadas", "Para descobrir a própria coleção"),
-    ("Adicionadas recentemente", "As 50 mais novas na biblioteca"),
+    (n!("Favoritas"), n!("As músicas com ♥")),
+    (n!("Mais tocadas"), n!("As 50 que você mais ouviu")),
+    (n!("Tocadas recentemente"), n!("O que você ouviu por último")),
+    (n!("Nunca tocadas"), n!("Para descobrir a própria coleção")),
+    (n!("Adicionadas recentemente"), n!("As 50 mais novas na biblioteca")),
 ];
 
 impl App {
@@ -509,7 +509,7 @@ impl App {
     pub fn play_playlist(&mut self, idx: usize, start: usize) {
         let t: Vec<usize> = self.pl_tracks(idx).into_iter().filter_map(|x| x.0).collect();
         if t.is_empty() {
-            self.toast(format!("“{}” não tem músicas para tocar", self.pl_name(idx)));
+            self.toast(tf!("“{}” não tem músicas para tocar", self.pl_name(idx)));
             return;
         }
         self.play_indices(&t, start);
@@ -571,7 +571,7 @@ impl App {
             s.scanning = false;
             s.queued = false;
         }
-        self.toast("Leitura cancelada · a biblioteca fica com o que já foi lido");
+        self.toast(t!("Leitura cancelada · a biblioteca fica com o que já foi lido"));
     }
 
     pub fn rescan(&mut self) {
@@ -650,7 +650,7 @@ impl App {
             self.q_sel = i;
         }
         self.pl_item_sel = 0;
-        self.toast(if self.so_favoritas { "Mostrando só as favoritas ♥" } else { "Mostrando todas as músicas" });
+        self.toast(if self.so_favoritas { t!("Mostrando só as favoritas ♥") } else { t!("Mostrando todas as músicas") });
     }
     /// Refaz as listas que dependem das favoritas.
     fn refresh_favs(&mut self) {
@@ -760,15 +760,15 @@ impl App {
             }
         }
         if !songs.is_empty() {
-            self.search_rows.push(SearchRow::Header(format!("♫ Músicas · {}", songs.len())));
+            self.search_rows.push(SearchRow::Header(tf!("♫ Músicas · {}", songs.len())));
             self.search_rows.extend(songs.into_iter().map(SearchRow::Song));
         }
         if !albums.is_empty() {
-            self.search_rows.push(SearchRow::Header(format!("◎ Álbuns · {}", albums.len())));
+            self.search_rows.push(SearchRow::Header(tf!("◎ Álbuns · {}", albums.len())));
             self.search_rows.extend(albums.into_iter().map(|(k, a, b)| SearchRow::Album(NodeKey::Album(k), a, b)));
         }
         if !artists.is_empty() {
-            self.search_rows.push(SearchRow::Header(format!("◉ Artistas · {}", artists.len())));
+            self.search_rows.push(SearchRow::Header(tf!("◉ Artistas · {}", artists.len())));
             self.search_rows.extend(artists.into_iter().map(|(k, a, n)| SearchRow::Artist(NodeKey::Artist(k), a, n)));
         }
         self.search_sel = self.search_rows.iter().position(|r| !matches!(r, SearchRow::Header(_))).unwrap_or(0);
@@ -826,7 +826,7 @@ impl App {
     }
     pub fn pl_name(&self, idx: usize) -> String {
         if idx < AUTO_PLAYLISTS.len() {
-            AUTO_PLAYLISTS[idx].0.to_string()
+            crate::lingua::t(AUTO_PLAYLISTS[idx].0).to_string()
         } else {
             self.store.playlists.get(idx - AUTO_PLAYLISTS.len()).map(|p| p.name.clone()).unwrap_or_default()
         }
@@ -840,14 +840,14 @@ impl App {
             p.items.extend(items);
             let name = p.name.clone();
             self.save_playlists();
-            self.toast(format!("{} em “{}”", util::plural(n, "música adicionada", "músicas adicionadas"), name));
+            self.toast(tf!("{} em “{}”", util::plural(n, t!("música adicionada"), t!("músicas adicionadas")), name));
         }
     }
     pub fn new_playlist(&mut self, name: String, items: Vec<Item>) {
         let n = items.len();
         self.store.add(name.clone(), items);
         self.save_playlists();
-        self.toast(if n > 0 { format!("Playlist “{name}” criada com {}", util::plural(n, "música", "músicas")) } else { format!("Playlist “{name}” criada") });
+        self.toast(if n > 0 { tf!("Playlist “{}” criada com {}", name, util::plural(n, t!("música"), t!("músicas"))) } else { tf!("Playlist “{}” criada", name) });
     }
 
     // ---------- tocador ----------
@@ -859,9 +859,9 @@ impl App {
         let k = t.key();
         if !self.favorites.remove(&k) {
             self.favorites.insert(k);
-            self.toast(format!("♥ “{}” nas favoritas", t.info.title));
+            self.toast(tf!("♥ “{}” nas favoritas", t.info.title));
         } else {
-            self.toast(format!("“{}” saiu das favoritas", t.info.title));
+            self.toast(tf!("“{}” saiu das favoritas", t.info.title));
         }
         playlists::save_favorites(&self.favorites);
         if self.so_favoritas {
@@ -978,7 +978,7 @@ impl App {
                 self.queue.pos = Some(p);
                 self.load_current(true);
             }
-            None => self.toast("Fim da fila"),
+            None => self.toast(t!("Fim da fila")),
         }
     }
     pub fn prev(&mut self) {
@@ -1046,7 +1046,7 @@ impl App {
         self.mudo = !self.mudo;
         self.player.send(Cmd::Volume(self.volume_real()));
         let _ = self.mpris.tx.send(Update::Volume(if self.mudo { 0.0 } else { self.cfg.volume }));
-        self.toast(if self.mudo { "Mudo" } else { "Som ligado" });
+        self.toast(if self.mudo { t!("Mudo") } else { t!("Som ligado") });
     }
     pub fn stop(&mut self) {
         self.finish_listen();
@@ -1065,7 +1065,7 @@ impl App {
     pub fn set_speed(&mut self, v: f32) {
         self.cfg.velocidade = v;
         self.player.send(Cmd::Speed(v));
-        self.toast(format!("Velocidade {}×", util::fmt_speed(v)));
+        self.toast(tf!("Velocidade {}×", util::fmt_speed(v)));
         self.save_cfg();
     }
     /// Passos 0,5 · 0,75 · 1 · 1,25 · 1,5 · 2.
@@ -1077,18 +1077,18 @@ impl App {
     pub fn set_timer(&mut self, op: usize) {
         let (nome, min) = sleep::OPCOES[op.min(sleep::OPCOES.len() - 1)];
         if min.is_none() && !self.player.shared.playing.load(Ordering::Relaxed) {
-            self.toast("Nada tocando: escolha um tempo em minutos");
+            self.toast(t!("Nada tocando: escolha um tempo em minutos"));
             return;
         }
         self.dormir = Some(Dormir::novo(min, Instant::now()));
         self.send_next();
-        self.toast(format!("☾ Para a música: {}", nome.to_lowercase()));
+        self.toast(tf!("☾ Para a música: {}", crate::lingua::t(nome).to_lowercase()));
     }
     pub fn cancel_timer(&mut self) {
         self.dormir = None;
         self.set_fade(1.0);
         self.send_next();
-        self.toast("Timer cancelado");
+        self.toast(t!("Timer cancelado"));
     }
     /// Segundos que faltam para o timer parar a música.
     pub fn timer_left(&self) -> Option<f64> {
@@ -1107,7 +1107,7 @@ impl App {
         self.player.send(Cmd::Pause);
         self.set_fade(1.0);
         self.send_next();
-        self.toast("☾ Timer: a música parou. Boa noite!");
+        self.toast(t!("☾ Timer: a música parou. Boa noite!"));
     }
 
     // ---------- letra ----------
@@ -1146,12 +1146,12 @@ impl App {
                 self.send_next();
                 self.toast(msg);
             }
-            None => self.toast("Nada para desfazer"),
+            None => self.toast(t!("Nada para desfazer")),
         }
     }
     pub fn remove_from_queue(&mut self, i: usize) {
         let Some(&id) = self.queue.items.get(i) else { return };
-        let nome = self.track(id).map(|t| t.info.title.clone()).unwrap_or_else(|| "A música".into());
+        let nome = self.track(id).map(|t| t.info.title.clone()).unwrap_or_else(|| t!("A música").into());
         let Some((_, atual)) = self.queue.remove(i) else { return };
         self.undo.push(Desfeito::FilaItem { i, id, nome: nome.clone() });
         if atual {
@@ -1163,14 +1163,14 @@ impl App {
         }
         self.q_sel = i.min(self.queue.items.len().saturating_sub(1));
         self.send_next();
-        self.toast(format!("“{nome}” saiu da fila · {} desfaz", self.keys.label(Action::Desfazer)));
+        self.toast(tf!("“{}” saiu da fila · {} desfaz", nome, self.keys.label(Action::Desfazer)));
     }
     pub fn clear_queue(&mut self) {
         let antes = self.queue.clear();
         self.undo.push(Desfeito::FilaLimpa(antes));
         self.q_sel = 0;
         self.send_next();
-        self.toast(format!("Fila limpa · {} desfaz", self.keys.label(Action::Desfazer)));
+        self.toast(tf!("Fila limpa · {} desfaz", self.keys.label(Action::Desfazer)));
     }
 
     /// Modo compacto sozinho abaixo de 100×30 (e a volta quando a janela cresce).
@@ -1203,7 +1203,7 @@ impl App {
             self.queue.items = orig;
             self.queue.pos = cur.and_then(|c| self.queue.items.iter().position(|&x| x == c));
         }
-        self.toast(if self.cfg.aleatorio { "Aleatório ligado" } else { "Aleatório desligado" });
+        self.toast(if self.cfg.aleatorio { t!("Aleatório ligado") } else { t!("Aleatório desligado") });
         let _ = self.mpris.tx.send(Update::Shuffle(self.cfg.aleatorio));
         self.save_cfg();
         self.send_next();
@@ -1215,9 +1215,9 @@ impl App {
             Repetir::Uma => Repetir::Nao,
         };
         self.toast(match self.cfg.repetir {
-            Repetir::Nao => "Repetir: desligado",
-            Repetir::Todas => "Repetir: a fila toda",
-            Repetir::Uma => "Repetir: esta música",
+            Repetir::Nao => t!("Repetir: desligado"),
+            Repetir::Todas => t!("Repetir: a fila toda"),
+            Repetir::Uma => t!("Repetir: esta música"),
         });
         let _ = self.mpris.tx.send(Update::Loop(loop_name(self.cfg.repetir)));
         self.save_cfg();
@@ -1240,10 +1240,10 @@ impl App {
             for (i, id) in ids.into_iter().enumerate() {
                 self.queue.items.insert(p + i, id);
             }
-            self.toast(format!("{} a seguir", util::plural(n, "música toca", "músicas tocam")));
+            self.toast(tf!("{} a seguir", util::plural(n, t!("música toca"), t!("músicas tocam"))));
         } else {
             self.queue.items.extend(ids);
-            self.toast(format!("{} na fila", util::plural(n, "música", "músicas")));
+            self.toast(tf!("{} na fila", util::plural(n, t!("música"), t!("músicas"))));
         }
         self.send_next();
     }
@@ -1317,7 +1317,7 @@ impl App {
                 }
                 audio::Event::Error(path, e) => {
                     let name = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-                    self.toast(format!("Não deu para tocar “{name}”: {e}"));
+                    self.toast(tf!("Não deu para tocar “{}”: {}", name, e));
                     let is_cur = self.now.as_ref().map(|t| t.path == path).unwrap_or(false);
                     if is_cur && self.queue.pos.map(|p| p + 1 < self.queue.items.len()).unwrap_or(false) {
                         self.next();
@@ -1325,7 +1325,7 @@ impl App {
                 }
                 audio::Event::Devices(d) => self.devices = d,
                 audio::Event::Output { name, rate } => {
-                    self.output = format!("{name} · {} kHz", util::fmt_khz(rate));
+                    self.output = format!("{} · {} kHz", name, util::fmt_khz(rate));
                     self.output_error = None;
                 }
                 audio::Event::OutputError(e) => self.output_error = Some(e),
@@ -1370,17 +1370,17 @@ impl App {
                 Job::NetworkAdded(Ok(src), remember) => {
                     if let Some((uri, pw)) = remember {
                         if !crate::network::secret_set(&uri, &pw) {
-                            self.toast("A senha não foi guardada (chaveiro indisponível)");
+                            self.toast(t!("A senha não foi guardada (chaveiro indisponível)"));
                         }
                     }
                     let n = src.nome().to_string();
                     self.cfg.fontes.push(src);
                     self.save_cfg();
                     self.rescan();
-                    self.toast(format!("“{n}” conectado"));
+                    self.toast(tf!("“{}” conectado", n));
                 }
                 Job::NetworkAdded(Err(e), _) => {
-                    self.modal = Some(Modal::Message { title: "Não foi possível conectar".into(), lines: vec![e] });
+                    self.modal = Some(Modal::Message { title: t!("Não foi possível conectar").into(), lines: vec![e] });
                 }
                 Job::Letra(id, l) => {
                     if let Some(a) = self.letra.as_mut().filter(|a| a.track == id) {
@@ -1393,9 +1393,9 @@ impl App {
                     library::forget_cached(&paths);
                     self.rescan();
                     if errors.is_empty() {
-                        self.toast(format!("Tags gravadas em {}", util::plural(paths.len(), "arquivo", "arquivos")));
+                        self.toast(tf!("Tags gravadas em {}", util::plural(paths.len(), t!("arquivo"), t!("arquivos"))));
                     } else {
-                        self.modal = Some(Modal::Message { title: "Algumas tags não foram gravadas".into(), lines: errors });
+                        self.modal = Some(Modal::Message { title: t!("Algumas tags não foram gravadas").into(), lines: errors });
                     }
                 }
             }
@@ -1451,7 +1451,7 @@ impl App {
                 let added = now.iter().filter(|p| !self.removable.contains(p)).count();
                 self.removable = now;
                 self.rescan();
-                self.toast(if added > 0 { "Dispositivo conectado: lendo as músicas" } else { "Dispositivo removido" });
+                self.toast(if added > 0 { t!("Dispositivo conectado: lendo as músicas") } else { t!("Dispositivo removido") });
             }
         }
         if let Some((_, t)) = &self.toast {
@@ -1473,13 +1473,13 @@ impl App {
                 self.save_cfg();
                 self.rescan();
                 if merged.is_empty() {
-                    self.toast(format!("“{}” adicionada", util::tilde(&p)));
+                    self.toast(tf!("“{}” adicionada", util::tilde(&p)));
                 } else {
-                    self.toast(format!("“{}” adicionada (juntou: {})", util::tilde(&p), merged.join(", ")));
+                    self.toast(tf!("“{}” adicionada (juntou: {})", util::tilde(&p), merged.join(", ")));
                 }
             }
-            library::AddResult::Covered(n) => self.toast(format!("Essa pasta já faz parte da fonte “{n}”")),
-            library::AddResult::NotFound => self.toast("Pasta não encontrada"),
+            library::AddResult::Covered(n) => self.toast(tf!("Essa pasta já faz parte da fonte “{}”", n)),
+            library::AddResult::NotFound => self.toast(t!("Pasta não encontrada")),
         }
     }
 
@@ -1488,7 +1488,7 @@ impl App {
         let proto = if get("Protocolo").starts_with("SSH") { "ssh" } else { "smb" }.to_string();
         let host = get("Endereço");
         if host.is_empty() {
-            self.toast("Falta o endereço do PC");
+            self.toast(t!("Falta o endereço do PC"));
             return;
         }
         let folder = get("Pasta");
@@ -1502,12 +1502,12 @@ impl App {
         };
         if remember && !pw.is_empty() && !util::has_cmd("secret-tool") {
             self.modal = Some(Modal::Confirm {
-                title: "Lembrar senhas".into(),
+                title: t!("Lembrar senhas").into(),
                 text: vec![
-                    "Para guardar a senha no chaveiro é preciso o libsecret (secret-tool).".into(),
-                    "Instalar agora? (o sudo pede a sua senha no terminal)".into(),
+                    t!("Para guardar a senha no chaveiro é preciso o libsecret (secret-tool).").into(),
+                    t!("Instalar agora? (o sudo pede a sua senha no terminal)").into(),
                 ],
-                yes: "Instalar".into(),
+                yes: t!("Instalar").into(),
                 action: Confirmed::Install(vec![Dep::Chaveiro]),
                 sel: 0,
             });
@@ -1516,7 +1516,7 @@ impl App {
         let id = format!("net:{}", util::short_hash(&format!("{proto}|{host}|{folder}|{user}")));
         let src = Source::Rede { id, nome: name.clone(), protocolo: proto.clone(), endereco: host.clone(), pasta: folder.clone(), usuario: user.clone(), dominio: domain.clone() };
         let tx = self.jobs_tx.clone();
-        self.toast(format!("Conectando a “{name}”…"));
+        self.toast(tf!("Conectando a “{}”…", name));
         std::thread::spawn(move || {
             let r = crate::network::resolve(&proto, &host, &folder, &user, &domain, Some(&pw));
             let remember = if remember && !pw.is_empty() { Some((crate::network::uri(&proto, &host, &folder, &user), pw)) } else { None };
@@ -1527,12 +1527,12 @@ impl App {
     pub fn network_form(&mut self) {
         if !util::has_cmd("gio") {
             self.modal = Some(Modal::Confirm {
-                title: "PCs da rede".into(),
+                title: t!("PCs da rede").into(),
                 text: vec![
-                    "Para tocar músicas de outros PCs (Samba ou SSH) é preciso o GVFS com Samba.".into(),
-                    "Instalar agora? (o sudo pede a sua senha no terminal)".into(),
+                    t!("Para tocar músicas de outros PCs (Samba ou SSH) é preciso o GVFS com Samba.").into(),
+                    t!("Instalar agora? (o sudo pede a sua senha no terminal)").into(),
                 ],
-                yes: "Instalar".into(),
+                yes: t!("Instalar").into(),
                 action: Confirmed::Install(vec![Dep::Rede]),
                 sel: 0,
             });
@@ -1540,22 +1540,22 @@ impl App {
         }
         let f = |label, kind| Field { label, value: String::new(), kind, orig: String::new() };
         let mut fields = vec![
-            Field { label: "Protocolo", value: "Samba (pasta compartilhada)".into(), kind: FieldKind::Choice(vec!["Samba (pasta compartilhada)", "SSH (SFTP)"]), orig: String::new() },
-            f("Endereço", FieldKind::Text),
-            f("Pasta", FieldKind::Text),
-            f("Usuário", FieldKind::Text),
-            f("Domínio", FieldKind::Text),
-            f("Senha", FieldKind::Password),
-            Field { label: "Lembrar a senha", value: "sim".into(), kind: FieldKind::Toggle, orig: String::new() },
-            f("Nome", FieldKind::Text),
+            Field { label: n!("Protocolo"), value: n!("Samba (pasta compartilhada)").into(), kind: FieldKind::Choice(vec![n!("Samba (pasta compartilhada)"), n!("SSH (SFTP)")]), orig: String::new() },
+            f(n!("Endereço"), FieldKind::Text),
+            f(n!("Pasta"), FieldKind::Text),
+            f(n!("Usuário"), FieldKind::Text),
+            f(n!("Domínio"), FieldKind::Text),
+            f(n!("Senha"), FieldKind::Password),
+            Field { label: n!("Lembrar a senha"), value: "sim".into(), kind: FieldKind::Toggle, orig: String::new() },
+            f(n!("Nome"), FieldKind::Text),
         ];
         fields[3].value = util::username();
         self.modal = Some(Modal::Form {
-            title: "Adicionar PC da rede".into(),
+            title: t!("Adicionar PC da rede").into(),
             fields,
             sel: 1,
             purpose: FormPurpose::Network,
-            note: "A senha vai para o chaveiro do sistema, nunca para o arquivo de configuração.".into(),
+            note: t!("A senha vai para o chaveiro do sistema, nunca para o arquivo de configuração.").into(),
         });
     }
 
@@ -1572,28 +1572,28 @@ impl App {
         let mk = |label: &'static str, v: String| Field { label, orig: v.clone(), value: v, kind: FieldKind::Text };
         let mut fields = vec![];
         if !album {
-            fields.push(mk("Título", t.info.title.clone()));
-            fields.push(mk("Artista", t.info.artist.clone()));
+            fields.push(mk(n!("Título"), t.info.title.clone()));
+            fields.push(mk(n!("Artista"), t.info.artist.clone()));
         } else {
-            fields.push(mk("Artista", same(&|t| t.info.artist.clone())));
+            fields.push(mk(n!("Artista"), same(&|t| t.info.artist.clone())));
         }
-        fields.push(mk("Artista do álbum", same(&|t| t.info.album_artist.clone())));
-        fields.push(mk("Álbum", same(&|t| t.info.album.clone())));
-        fields.push(mk("Gênero", same(&|t| t.info.genre.clone().unwrap_or_default())));
-        fields.push(mk("Compositor", same(&|t| t.info.composer.clone().unwrap_or_default())));
-        fields.push(mk("Ano", same(&|t| t.info.year.map(|y| y.to_string()).unwrap_or_default())));
+        fields.push(mk(n!("Artista do álbum"), same(&|t| t.info.album_artist.clone())));
+        fields.push(mk(n!("Álbum"), same(&|t| t.info.album.clone())));
+        fields.push(mk(n!("Gênero"), same(&|t| t.info.genre.clone().unwrap_or_default())));
+        fields.push(mk(n!("Compositor"), same(&|t| t.info.composer.clone().unwrap_or_default())));
+        fields.push(mk(n!("Ano"), same(&|t| t.info.year.map(|y| y.to_string()).unwrap_or_default())));
         if !album {
-            fields.push(mk("Faixa", if t.info.track_no > 0 { t.info.track_no.to_string() } else { String::new() }));
+            fields.push(mk(n!("Faixa"), if t.info.track_no > 0 { t.info.track_no.to_string() } else { String::new() }));
         }
-        fields.push(mk("Capa (caminho da imagem)", String::new()));
+        fields.push(mk(n!("Capa (caminho da imagem)"), String::new()));
         let paths: Vec<PathBuf> = idx.iter().map(|&i| self.tracks[i].path.clone()).collect();
-        let title = if album { format!("Editar álbum · {}", util::plural(paths.len(), "música", "músicas")) } else { "Editar música".to_string() };
+        let title = if album { tf!("Editar álbum · {}", util::plural(paths.len(), t!("música"), t!("músicas"))) } else { t!("Editar música").to_string() };
         self.modal = Some(Modal::Form {
             title,
             fields,
             sel: 0,
             purpose: FormPurpose::Tags(paths),
-            note: "Grava direto no arquivo. Campos que você não mudar ficam como estão.".into(),
+            note: t!("Grava direto no arquivo. Campos que você não mudar ficam como estão.").into(),
         });
     }
 
@@ -1611,7 +1611,7 @@ impl App {
             cover: changed("Capa (caminho da imagem)").filter(|s| !s.trim().is_empty()).map(|s| util::expand_tilde(s.trim())),
         };
         let tx = self.jobs_tx.clone();
-        self.toast("Gravando as tags…");
+        self.toast(t!("Gravando as tags…"));
         std::thread::spawn(move || {
             let mut errors = vec![];
             for p in &paths {

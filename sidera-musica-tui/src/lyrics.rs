@@ -17,9 +17,9 @@ pub enum Origem {
 impl Origem {
     pub fn nome(self) -> &'static str {
         match self {
-            Origem::App => "escolhida no app",
-            Origem::Arquivo => "arquivo ao lado da música",
-            Origem::Embutida => "embutida na música",
+            Origem::App => t!("escolhida no app"),
+            Origem::Arquivo => t!("arquivo ao lado da música"),
+            Origem::Embutida => t!("embutida na música"),
         }
     }
 }
@@ -167,7 +167,7 @@ pub fn read(track: &Path) -> Option<(Letra, Origem)> {
 
 /// Guarda uma cópia do arquivo escolhido.
 pub fn choose(track: &Path, file: &Path) -> Result<(), String> {
-    let t = texto(file).ok_or("o arquivo não é uma letra em texto (.lrc ou .txt)")?;
+    let t = texto(file).ok_or(t!("o arquivo não é uma letra em texto (.lrc ou .txt)"))?;
     util::write_atomic(&escolhida(track), t.as_bytes()).map_err(|e| e.to_string())
 }
 

@@ -79,7 +79,7 @@ pub enum ScanEvent {
 // ---------- fontes ----------
 pub fn removable_roots() -> Vec<PathBuf> {
     let u = util::username();
-    vec![PathBuf::from(format!("/run/media/{u}")), PathBuf::from(format!("/media/{u}"))]
+    vec![PathBuf::from(format!("/run/media/{}", u)), PathBuf::from(format!("/media/{}", u))]
 }
 
 pub fn removable_devices() -> Vec<(String, PathBuf)> {
@@ -168,7 +168,7 @@ fn resolve_sources(sources: &[Source]) -> Vec<SourceStatus> {
                 name: nome.clone(),
                 kind: SourceType::Pasta,
                 available: caminho.is_dir(),
-                error: if caminho.is_dir() { None } else { Some("Pasta não encontrada".into()) },
+                error: if caminho.is_dir() { None } else { Some(t!("Pasta não encontrada").into()) },
                 path: Some(caminho.clone()),
                 total: None,
                 done: 0,
@@ -285,7 +285,7 @@ fn read_limited(reader: &mut Reader, p: &Path) -> Info {
     let mut i = Info::default();
     i.title = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     i.album = p.parent().and_then(|x| x.file_name()).map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    i.album_artist = "Artista desconhecido".into();
+    i.album_artist = crate::lingua::SEM_ARTISTA.into();
     i.artist = i.album_artist.clone();
     i.format = p.extension().map(|e| e.to_string_lossy().to_ascii_uppercase()).unwrap_or_default();
     i

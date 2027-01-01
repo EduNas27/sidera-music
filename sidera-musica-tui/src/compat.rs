@@ -18,11 +18,11 @@ pub enum Image {
 impl Image {
     pub fn nome(self) -> &'static str {
         match self {
-            Image::Kitty => "protocolo do Kitty",
+            Image::Kitty => t!("protocolo do Kitty"),
             Image::Sixel => "Sixel",
-            Image::Iterm2 => "protocolo do iTerm2",
-            Image::Blocos => "meio-blocos coloridos",
-            Image::Nenhuma => "sem capa",
+            Image::Iterm2 => t!("protocolo do iTerm2"),
+            Image::Blocos => t!("meio-blocos coloridos"),
+            Image::Nenhuma => t!("sem capa"),
         }
     }
 }
@@ -114,10 +114,10 @@ pub enum Dep {
 impl Dep {
     pub fn nome(self) -> &'static str {
         match self {
-            Dep::Fonte => "fonte com os símbolos (Noto Sans Symbols 2)",
-            Dep::Fontconfig => "fontconfig (fc-list), para checar os símbolos",
-            Dep::Rede => "GVFS com Samba, para PCs da rede",
-            Dep::Chaveiro => "libsecret (secret-tool), para lembrar senhas",
+            Dep::Fonte => t!("fonte com os símbolos (Noto Sans Symbols 2)"),
+            Dep::Fontconfig => t!("fontconfig (fc-list), para checar os símbolos"),
+            Dep::Rede => t!("GVFS com Samba, para PCs da rede"),
+            Dep::Chaveiro => t!("libsecret (secret-tool), para lembrar senhas"),
         }
     }
 }
@@ -204,67 +204,67 @@ impl Report {
     pub fn lines(&self) -> Vec<(String, String, bool, String)> {
         let mut v = vec![];
         v.push((
-            "Cores completas (24 bits)".into(),
-            if self.tty { "console sem interface".into() } else if self.truecolor { "sim (COLORTERM)".into() } else { "não detectadas".into() },
+            n!("Cores completas (24 bits)").into(),
+            if self.tty { t!("console sem interface").into() } else if self.truecolor { t!("sim (COLORTERM)").into() } else { t!("não detectadas").into() },
             self.truecolor,
-            if self.tty { "Usa as 16 cores do console.".into() } else if self.truecolor { String::new() } else { "Usa a paleta de 256 cores: os degradês ficam em degraus.".into() },
+            if self.tty { t!("Usa as 16 cores do console.").into() } else if self.truecolor { String::new() } else { t!("Usa a paleta de 256 cores: os degradês ficam em degraus.").into() },
         ));
         v.push((
             "UTF-8".into(),
-            if self.utf8 { "sim".into() } else { "não (LANG/LC_ALL)".into() },
+            if self.utf8 { t!("sim").into() } else { t!("não (LANG/LC_ALL)").into() },
             self.utf8,
-            if self.utf8 { String::new() } else { "Os símbolos viram ASCII (* + o < >).".into() },
+            if self.utf8 { String::new() } else { t!("Os símbolos viram ASCII (* + o < >).").into() },
         ));
         v.push((
-            "Imagem da capa".into(),
+            n!("Imagem da capa").into(),
             self.image.nome().into(),
             matches!(self.image, Image::Kitty | Image::Sixel | Image::Iterm2),
             match self.image {
-                Image::Blocos => "A capa aparece em meio-blocos coloridos (menos nítida).".into(),
-                Image::Nenhuma => "Sem capa no console.".into(),
+                Image::Blocos => t!("A capa aparece em meio-blocos coloridos (menos nítida).").into(),
+                Image::Nenhuma => t!("Sem capa no console.").into(),
                 _ => String::new(),
             },
         ));
         let (sim, ok, muda) = match &self.missing_symbols {
-            None => ("não deu para checar (falta o fc-list)".to_string(), false, "Instale o fontconfig para checar.".to_string()),
-            Some(m) if m.is_empty() => ("todos cobertos".into(), true, String::new()),
+            None => (t!("não deu para checar (falta o fc-list)").to_string(), false, t!("Instale o fontconfig para checar.").to_string()),
+            Some(m) if m.is_empty() => (t!("todos cobertos").into(), true, String::new()),
             Some(m) => (
-                format!("faltam {}", m.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(" ")),
+                tf!("faltam {}", m.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(" ")),
                 false,
-                "Esses símbolos usam substitutos até a fonte ser instalada.".into(),
+                t!("Esses símbolos usam substitutos até a fonte ser instalada.").into(),
             ),
         };
-        v.push(("Símbolos (✦ ◉ ▁▂▃ ⏮ ⏸ ⏭ ♥ ◖ ◗)".into(), sim, ok, muda));
+        v.push((n!("Símbolos (✦ ◉ ▁▂▃ ⏮ ⏸ ⏭ ♥ ◖ ◗)").into(), sim, ok, muda));
         v.push((
-            "Teclado avançado (Ctrl + , . ;)".into(),
-            if self.keyboard { "sim (protocolo do Kitty)".into() } else { "não".into() },
+            n!("Teclado avançado (Ctrl + , . ;)").into(),
+            if self.keyboard { t!("sim (protocolo do Kitty)").into() } else { t!("não").into() },
             self.keyboard,
             if self.keyboard {
                 String::new()
             } else if self.tty {
-                "Não chegam: Ctrl + , . ; e Ctrl, Shift ou Alt com as setas. Use Alt+Espaço (paleta), as F e + − no volume.".into()
+                t!("Não chegam: Ctrl + , . ; e Ctrl, Shift ou Alt com as setas. Use Alt+Espaço (paleta), as F e + − no volume.").into()
             } else {
-                "Não chegam: Ctrl + , . ; (velocidade). Use Alt+Espaço (paleta) ou F9 › Velocidade.".into()
+                t!("Não chegam: Ctrl + , . ; (velocidade). Use Alt+Espaço (paleta) ou F9 › Velocidade.").into()
             },
         ));
         let size_ok = self.cols >= 100 && self.rows >= 30;
         v.push((
-            "Tamanho".into(),
+            n!("Tamanho").into(),
             format!("{}×{}", self.cols, self.rows),
             size_ok,
             if self.cols < 60 || self.rows < 20 {
-                "Abaixo de 60×20: só o modo compacto (as telas pedem pelo menos 60×20).".into()
+                t!("Abaixo de 60×20: só o modo compacto (as telas pedem pelo menos 60×20).").into()
             } else if !size_ok {
-                "Abaixo de 100×30: abre no modo compacto (Alt+M mostra as telas).".into()
+                t!("Abaixo de 100×30: abre no modo compacto (Alt+M mostra as telas).").into()
             } else {
                 String::new()
             },
         ));
         v.push((
-            "Console sem interface (TTY)".into(),
-            if self.tty { format!("sim (TERM={})", self.term) } else { format!("não (TERM={})", self.term) },
+            n!("Console sem interface (TTY)").into(),
+            if self.tty { tf!("sim (TERM={})", self.term) } else { tf!("não (TERM={})", self.term) },
             !self.tty,
-            if self.tty { "Modo simples: 16 cores, ASCII e sem capa.".into() } else { String::new() },
+            if self.tty { t!("Modo simples: 16 cores, ASCII e sem capa.").into() } else { String::new() },
         ));
         v
     }
@@ -307,14 +307,14 @@ pub fn download_font() -> Result<String, String> {
     } else if util::has_cmd("wget") {
         Command::new("wget").args(["-q", "-O"]).arg(&dest).arg(url).status().map(|s| s.success()).unwrap_or(false)
     } else {
-        return Err("Sem curl nem wget para baixar a fonte.".into());
+        return Err(t!("Sem curl nem wget para baixar a fonte.").into());
     };
     if !ok {
         let _ = std::fs::remove_file(&dest);
-        return Err("Não foi possível baixar a fonte.".into());
+        return Err(t!("Não foi possível baixar a fonte.").into());
     }
     let _ = Command::new("fc-cache").arg("-f").arg(&dir).status();
-    Ok(format!("Fonte salva em {}", util::tilde(&dest)))
+    Ok(tf!("Fonte salva em {}", util::tilde(&dest)))
 }
 
 /// Instala as dependências pedidas. Roda no terminal "de verdade" (fora da tela do app):
@@ -328,20 +328,20 @@ pub fn install(deps: &[Dep]) -> Vec<String> {
         match pkg {
             Some(p) => pkgs.extend(p.packages(*d)),
             None if *d == Dep::Fonte => font_by_download = true,
-            None => log.push(format!("Sem gerenciador de pacotes conhecido para instalar: {}", d.nome())),
+            None => log.push(tf!("Sem gerenciador de pacotes conhecido para instalar: {}", d.nome())),
         }
     }
     if let Some(p) = pkg {
         if !pkgs.is_empty() {
             let cmd = p.command(&pkgs);
-            println!("\n  ✦ Sidera Música — instalando o que falta\n");
-            println!("  Comando: {}\n", cmd.join(" "));
-            println!("  O sudo vai pedir a sua senha aqui no terminal.\n");
+            println!("{}", t!("\n  ✦ Sidera Música — instalando o que falta\n"));
+            println!("{}", tf!("  Comando: {}\n", cmd.join(" ")));
+            println!("{}", t!("  O sudo vai pedir a sua senha aqui no terminal.\n"));
             let ok = Command::new(&cmd[0]).args(&cmd[1..]).status().map(|s| s.success()).unwrap_or(false);
             if ok {
-                log.push(format!("Instalado: {}", pkgs.join(", ")));
+                log.push(tf!("Instalado: {}", pkgs.join(", ")));
             } else {
-                log.push(format!("A instalação não terminou ({}).", pkgs.join(", ")));
+                log.push(tf!("A instalação não terminou ({}).", pkgs.join(", ")));
                 if deps.contains(&Dep::Fonte) {
                     font_by_download = true;
                 }
@@ -364,38 +364,38 @@ pub fn install(deps: &[Dep]) -> Vec<String> {
 pub fn print_diagnostic(r: &Report) -> i32 {
     let utf = r.utf8 && !r.tty;
     let (ok, bad, star) = if utf { ("✓", "✗", "✦") } else { ("ok", "!!", "*") };
-    println!("{star} Sidera Música TUI {} — diagnóstico do terminal\n", env!("CARGO_PKG_VERSION"));
+    println!("{}", tf!("{} Sidera Música TUI {} — diagnóstico do terminal\n", star, env!("CARGO_PKG_VERSION")));
     let mut problems = 0;
     for (what, state, good, change) in r.lines() {
         let mark = if good { ok } else { bad };
         if !good && !change.is_empty() {
             problems += 1;
         }
-        println!("  {mark} {what}: {state}");
+        println!("  {mark} {}: {state}", crate::lingua::t(&what));
         if !change.is_empty() {
             println!("      → {change}");
         }
     }
     println!();
-    println!("  Saídas de áudio: {}", if r.audio_devices.is_empty() { "nenhuma encontrada".into() } else { r.audio_devices.join(", ") });
-    println!("  PCs da rede (gio/GVFS): {}", if r.has_gio { "disponível" } else { "não instalado (só é preciso para PCs da rede)" });
-    println!("  Chaveiro (secret-tool): {}", if r.has_secret { "disponível" } else { "não instalado (só é preciso para lembrar senhas)" });
-    println!("  Gerenciador de pacotes: {}", r.pkg.map(|p| p.name()).unwrap_or("não encontrado"));
+    println!("{}", tf!("  Saídas de áudio: {}", if r.audio_devices.is_empty() { t!("nenhuma encontrada").into() } else { r.audio_devices.join(", ") }));
+    println!("{}", tf!("  PCs da rede (gio/GVFS): {}", if r.has_gio { t!("disponível") } else { t!("não instalado (só é preciso para PCs da rede)") }));
+    println!("{}", tf!("  Chaveiro (secret-tool): {}", if r.has_secret { t!("disponível") } else { t!("não instalado (só é preciso para lembrar senhas)") }));
+    println!("{}", tf!("  Gerenciador de pacotes: {}", r.pkg.map(|p| p.name()).unwrap_or(t!("não encontrado"))));
     let inst = r.installable();
     if !inst.is_empty() {
         println!();
-        println!("  Dá para instalar: {}", inst.iter().map(|d| d.nome()).collect::<Vec<_>>().join("; "));
+        println!("{}", tf!("  Dá para instalar: {}", inst.iter().map(|d| d.nome()).collect::<Vec<_>>().join("; ")));
         if let Some(p) = r.pkg {
             let pk: Vec<&str> = inst.iter().flat_map(|d| p.packages(*d).iter().copied()).collect();
-            println!("  Comando: {}", p.command(&pk).join(" "));
+            println!("{}", tf!("  Comando: {}", p.command(&pk).join(" ")));
         }
-        println!("  (abra o app e escolha [A] na tela de aviso, ou use F9 › Sobre)");
+        println!("{}", t!("  (abra o app e escolha [A] na tela de aviso, ou use F9 › Sobre)"));
     }
     println!();
     if problems == 0 {
-        println!("  Tudo certo para o visual completo.");
+        println!("{}", t!("  Tudo certo para o visual completo."));
     } else {
-        println!("  {problems} item(ns) com limitação.");
+        println!("{}", tf!("  {} item(ns) com limitação.", problems));
     }
     if problems == 0 { 0 } else { 1 }
 }

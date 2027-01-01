@@ -56,7 +56,7 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
             for (i, l) in text.iter().enumerate() {
                 put(f.buffer_mut(), r.x, r.y + i as u16, r.width, l, fg(theme::TEXT));
             }
-            buttons(app, f, r, &[yes.as_str(), "Cancelar"], Some(*sel));
+            buttons(app, f, r, &[yes.as_str(), t!("Cancelar")], Some(*sel));
         }
         Modal::Prompt { title, hint, value, .. } => {
             let r = frame(f, area, 76, 9, title, &p);
@@ -72,16 +72,16 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
                 buf[(r.x + 1 + w, fy)].set_symbol("▏").set_fg(p.accent.mix(theme::WHITE, 0.4).c());
             }
             app.hits.push((Rect { x: r.x, y: fy, width: r.width, height: 1 }, Hit::ModalRow(0)));
-            buttons(app, f, r, &["OK", "← cancela"], Some(0));
+            buttons(app, f, r, &["OK", t!("← cancela")], Some(0));
         }
         Modal::Form { title, fields, sel, note, .. } => {
             let r = frame(f, area, 80, fields.len() as u16 + 8, title, &p);
-            let lw = fields.iter().map(|x| width(x.label)).max().unwrap_or(10) + 2;
+            let lw = fields.iter().map(|x| width(crate::lingua::t(x.label))).max().unwrap_or(10) + 2;
             for (i, fl) in fields.iter().enumerate() {
                 let buf = f.buffer_mut();
                 let y = r.y + i as u16;
                 let active = i == *sel;
-                put(buf, r.x, y, lw, fl.label, if active { fg(p.accent.mix(theme::WHITE, 0.3)).add_modifier(Modifier::BOLD) } else { fg(theme::MUTED) });
+                put(buf, r.x, y, lw, crate::lingua::t(fl.label), if active { fg(p.accent.mix(theme::WHITE, 0.3)).add_modifier(Modifier::BOLD) } else { fg(theme::MUTED) });
                 let vx = r.x + lw;
                 let vw = r.width.saturating_sub(lw);
                 for x in vx..vx + vw {
@@ -89,8 +89,8 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
                 }
                 let shown = match fl.kind {
                     FieldKind::Password => "•".repeat(fl.value.chars().count()),
-                    FieldKind::Toggle => if fl.value == "sim" { "◉ sim".into() } else { "○ não".into() },
-                    FieldKind::Choice(_) => format!("‹ {} ›", fl.value),
+                    FieldKind::Toggle => if fl.value == "sim" { t!("◉ sim").into() } else { t!("○ não").into() },
+                    FieldKind::Choice(_) => format!("‹ {} ›", crate::lingua::t(&fl.value)),
                     FieldKind::Text => fl.value.clone(),
                 };
                 let w = put(buf, vx + 1, y, vw.saturating_sub(2), &shown, fg(theme::WHITE));
@@ -101,12 +101,12 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
             }
             let buf = f.buffer_mut();
             put(buf, r.x, r.y + fields.len() as u16 + 1, r.width, note, fg(theme::DIM));
-            put(buf, r.x, r.y + fields.len() as u16 + 2, r.width, "↑↓ campo · Espaço alterna · Ctrl+S salva · Ctrl+H apaga · ← cancela", fg(theme::DIM));
-            buttons(app, f, r, &["Salvar", "Cancelar"], (*sel == fields.len()).then_some(1));
+            put(buf, r.x, r.y + fields.len() as u16 + 2, r.width, t!("↑↓ campo · Espaço alterna · Ctrl+S salva · Ctrl+H apaga · ← cancela"), fg(theme::DIM));
+            buttons(app, f, r, &[t!("Salvar"), t!("Cancelar")], (*sel == fields.len()).then_some(1));
         }
         Modal::PickPlaylist { items, sel } => {
             let n = app.store.playlists.len() + 1;
-            let r = frame(f, area, 60, (n as u16 + 7).min(area.height - 2), &format!("Adicionar {} a…", util::plural(items.len(), "música", "músicas")), &p);
+            let r = frame(f, area, 60, (n as u16 + 7).min(area.height - 2), &tf!("Adicionar {} a…", util::plural(items.len(), t!("música"), t!("músicas"))), &p);
             let buf = f.buffer_mut();
             let h = r.height.saturating_sub(1) as usize;
             let off = sel.saturating_sub(h.saturating_sub(1));
@@ -116,18 +116,18 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
                 if i == *sel {
                     super::sel_bar(buf, line, &p, true);
                 }
-                let name = if i == 0 { "＋ Nova playlist…".to_string() } else { app.store.playlists[i - 1].name.clone() };
+                let name = if i == 0 { t!("＋ Nova playlist…").to_string() } else { app.store.playlists[i - 1].name.clone() };
                 put(buf, r.x + 1, y, r.width - 2, &name, fg(if i == 0 { p.accent } else { theme::TEXT }));
                 app.hits.push((line, Hit::ModalBtn(i)));
             }
         }
         Modal::FirstRun { cands, sel } => {
             let h = cands.len() as u16 + 13;
-            let r = frame(f, area, 76, h, "✦ Bem-vindo ao Sidera Música", &p);
+            let r = frame(f, area, 76, h, t!("✦ Bem-vindo ao Sidera Música"), &p);
             let buf = f.buffer_mut();
-            put(buf, r.x, r.y, r.width, "Quais pastas de música usar? Dá para mudar depois em F9 › Fontes.", fg(theme::TEXT));
+            put(buf, r.x, r.y, r.width, t!("Quais pastas de música usar? Dá para mudar depois em F9 › Fontes."), fg(theme::TEXT));
             if cands.is_empty() {
-                put(buf, r.x, r.y + 2, r.width, "Nenhuma pasta de música padrão encontrada (~/Músicas, ~/Música, ~/Music).", fg(theme::MUTED));
+                put(buf, r.x, r.y + 2, r.width, t!("Nenhuma pasta de música padrão encontrada (~/Músicas, ~/Música, ~/Music)."), fg(theme::MUTED));
             }
             for (i, (pth, on)) in cands.iter().enumerate() {
                 let y = r.y + 2 + i as u16;
@@ -140,7 +140,7 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
                 app.hits.push((line, Hit::ModalRow(i)));
             }
             let oy = r.y + 3 + cands.len() as u16;
-            let opts = ["Continuar com as marcadas", "Escolher outra pasta…", "Pular"];
+            let opts = [t!("Continuar com as marcadas"), t!("Escolher outra pasta…"), t!("Pular")];
             for (k, o) in opts.iter().enumerate() {
                 let y = oy + k as u16;
                 let line = Rect { x: r.x, y, width: r.width, height: 1 };
@@ -150,37 +150,37 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
                 put(buf, r.x + 1, y, r.width - 2, o, fg(if k == 0 { p.accent.mix(theme::WHITE, 0.3) } else { theme::TEXT }));
                 app.hits.push((line, Hit::ModalBtn(k)));
             }
-            put(buf, r.x, oy + 4, r.width, "Espaço marca · ↑↓ escolhe · Enter confirma · ← pula", fg(theme::DIM));
-            buttons(app, f, r, &["Continuar", "Outra pasta…", "Pular"], Some(0));
+            put(buf, r.x, oy + 4, r.width, t!("Espaço marca · ↑↓ escolhe · Enter confirma · ← pula"), fg(theme::DIM));
+            buttons(app, f, r, &[t!("Continuar"), t!("Outra pasta…"), t!("Pular")], Some(0));
         }
         Modal::KeyCapture(a) => {
-            let r = frame(f, area, 60, 8, "Trocar tecla", &p);
+            let r = frame(f, area, 60, 8, t!("Trocar tecla"), &p);
             let buf = f.buffer_mut();
-            put(buf, r.x, r.y, r.width, &format!("Aperte a nova tecla para: {}", a.nome()), fg(theme::TEXT));
-            put(buf, r.x, r.y + 1, r.width, &format!("Agora: {}", app.keys.all_labels(*a)), fg(theme::MUTED));
-            put(buf, r.x, r.y + 3, r.width, "Depois dá para confirmar ou cancelar · Esc desiste", fg(theme::DIM));
+            put(buf, r.x, r.y, r.width, &tf!("Aperte a nova tecla para: {}", a.nome()), fg(theme::TEXT));
+            put(buf, r.x, r.y + 1, r.width, &tf!("Agora: {}", app.keys.all_labels(*a)), fg(theme::MUTED));
+            put(buf, r.x, r.y + 3, r.width, t!("Depois dá para confirmar ou cancelar · Esc desiste"), fg(theme::DIM));
         }
         Modal::KeyConfirm { action, key, conflict, sel } => {
             let k = keys::pretty(key);
-            let r = frame(f, area, 72, if conflict.is_some() { 12 } else { 10 }, "Trocar tecla", &p);
+            let r = frame(f, area, 72, if conflict.is_some() { 12 } else { 10 }, t!("Trocar tecla"), &p);
             let buf = f.buffer_mut();
             let mut y = r.y;
             let w = put(buf, r.x, y, r.width, &format!("{}  →  ", action.nome()), fg(theme::TEXT));
             keycap(buf, r.x + w, y, &k, &p);
             y += 1;
-            let mut opts = vec!["Confirmar".to_string()];
+            let mut opts = vec![t!("Confirmar").to_string()];
             if let Some(b) = conflict {
-                put(buf, r.x, y, r.width, &format!("Já é usada por: {}", b.nome()), fg(theme::PINK));
+                put(buf, r.x, y, r.width, &tf!("Já é usada por: {}", b.nome()), fg(theme::PINK));
                 y += 1;
-                opts = vec![format!("Trocar as duas de lugar ({} fica com {})", b.nome(), app.keys.label(*action)), "Usar só aqui (a outra perde esta tecla)".into()];
+                opts = vec![tf!("Trocar as duas de lugar ({} fica com {})", b.nome(), app.keys.label(*action)), t!("Usar só aqui (a outra perde esta tecla)").into()];
             }
-            opts.push("Cancelar".into());
+            opts.push(t!("Cancelar").into());
             option_list(app, f, Rect { y: y + 1, height: r.bottom().saturating_sub(y + 1), ..r }, &opts, *sel);
         }
         Modal::Timer { sel } => {
-            let r = frame(f, area, 50, sleep::OPCOES.len() as u16 + 7, "☾ Timer para dormir", &p);
-            put(f.buffer_mut(), r.x, r.y, r.width, "O volume baixa aos poucos no último minuto.", fg(theme::MUTED));
-            let opts: Vec<String> = sleep::OPCOES.iter().map(|o| o.0.to_string()).collect();
+            let r = frame(f, area, 50, sleep::OPCOES.len() as u16 + 7, t!("☾ Timer para dormir"), &p);
+            put(f.buffer_mut(), r.x, r.y, r.width, t!("O volume baixa aos poucos no último minuto."), fg(theme::MUTED));
+            let opts: Vec<String> = sleep::OPCOES.iter().map(|o| crate::lingua::t(o.0).to_string()).collect();
             option_list(app, f, Rect { y: r.y + 2, height: r.height.saturating_sub(2), ..r }, &opts, *sel);
         }
         Modal::Palette { .. } => {}
@@ -212,7 +212,7 @@ fn option_list(app: &mut App, f: &mut Frame, r: Rect, opts: &[String], sel: usiz
 /// Paleta de comandos: campo de texto, funções com a tecla ao lado e o que bate na biblioteca.
 fn palette(app: &mut App, f: &mut Frame, area: Rect, query: &str, rows: &[PaletteRow], sel: usize, scroll: &mut usize) {
     let p = app.palette;
-    let r = frame(f, area, 78, 24, "✦ Comandos", &p);
+    let r = frame(f, area, 78, 24, t!("✦ Comandos"), &p);
     if r.height < 3 {
         return;
     }
@@ -223,13 +223,13 @@ fn palette(app: &mut App, f: &mut Frame, area: Rect, query: &str, rows: &[Palett
     let x = r.x + 1 + put(buf, r.x + 1, r.y, 2, "⌕ ", fg(p.accent));
     let max = r.right().saturating_sub(x + 1);
     if query.is_empty() {
-        put(buf, x + 1, r.y, max.saturating_sub(1), "função, música, álbum ou artista…", fg(theme::DIM));
+        put(buf, x + 1, r.y, max.saturating_sub(1), t!("função, música, álbum ou artista…"), fg(theme::DIM));
     }
     let w = put(buf, x, r.y, max, query, fg(theme::WHITE));
     buf[((x + w).min(r.right() - 1), r.y)].set_symbol("▏").set_fg(p.accent.mix(theme::WHITE, 0.4).c());
     let lr = Rect { x: r.x, y: r.y + 2, width: r.width, height: r.height.saturating_sub(3) };
     if rows.is_empty() {
-        put(buf, lr.x + 1, lr.y, lr.width, "Nada encontrado.", fg(theme::MUTED));
+        put(buf, lr.x + 1, lr.y, lr.width, t!("Nada encontrado."), fg(theme::MUTED));
     }
     super::scroll_to(sel, scroll, lr.height as usize);
     for (vi, i) in (*scroll..rows.len()).take(lr.height as usize).enumerate() {
@@ -239,13 +239,13 @@ fn palette(app: &mut App, f: &mut Frame, area: Rect, query: &str, rows: &[Palett
         }
         let (icon, text, sub, key) = match &rows[i] {
             PaletteRow::Funcao(a) => ("✦", a.nome().to_string(), String::new(), app.keys.label(*a)),
-            PaletteRow::Layout(l) => ("▤", format!("Layout: {}", l.nome()), "Tocando agora".into(), "layout".into()),
+            PaletteRow::Layout(l) => ("▤", tf!("Layout: {}", l.nome()), t!("Tocando agora").into(), t!("layout").into()),
             PaletteRow::Musica(t) => match app.tracks.get(*t) {
-                Some(t) => ("♫", t.info.title.clone(), t.info.artist.clone(), "música".into()),
+                Some(t) => ("♫", t.info.title.clone(), crate::lingua::artista(&t.info.artist).to_string(), t!("música").into()),
                 None => continue,
             },
-            PaletteRow::Album(_, a, b) => ("◎", a.clone(), b.clone(), "álbum".into()),
-            PaletteRow::Artista(_, a) => ("◉", a.clone(), String::new(), "artista".into()),
+            PaletteRow::Album(_, a, b) => ("◎", a.clone(), crate::lingua::artista(b).to_string(), t!("álbum").into()),
+            PaletteRow::Artista(_, a) => ("◉", crate::lingua::artista(a).to_string(), String::new(), t!("artista").into()),
         };
         let kw = width(&key) + 3;
         let func = matches!(rows[i], PaletteRow::Funcao(_));
@@ -262,5 +262,5 @@ fn palette(app: &mut App, f: &mut Frame, area: Rect, query: &str, rows: &[Palett
         }
         app.hits.push((line, Hit::ModalBtn(i)));
     }
-    put(f.buffer_mut(), r.x + 1, r.bottom() - 1, r.width, "↑↓ escolhe · Enter executa · Ctrl+H apaga · ← fecha", fg(theme::DIM));
+    put(f.buffer_mut(), r.x + 1, r.bottom() - 1, r.width, t!("↑↓ escolhe · Enter executa · Ctrl+H apaga · ← fecha"), fg(theme::DIM));
 }

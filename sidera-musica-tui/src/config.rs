@@ -95,11 +95,11 @@ impl Layout {
     pub const TODOS: [Layout; 5] = [Layout::Classico, Layout::Centralizado, Layout::Letra, Layout::Palco, Layout::Zen];
     pub fn nome(self) -> &'static str {
         match self {
-            Layout::Classico => "Clássico",
-            Layout::Centralizado => "Centralizado",
-            Layout::Letra => "Letra",
-            Layout::Palco => "Palco",
-            Layout::Zen => "Zen",
+            Layout::Classico => t!("Clássico"),
+            Layout::Centralizado => t!("Centralizado"),
+            Layout::Letra => t!("Letra"),
+            Layout::Palco => t!("Palco"),
+            Layout::Zen => t!("Zen"),
         }
     }
     /// O próximo do ciclo (ou o anterior, com −1).
@@ -119,7 +119,7 @@ pub struct Eq {
 }
 impl Default for Eq {
     fn default() -> Self {
-        Eq { ligado: false, predefinicao: "Normal".into(), ganhos: [0.0; 10], pre: 0.0 }
+        Eq { ligado: false, predefinicao: n!("Normal").into(), ganhos: [0.0; 10], pre: 0.0 }
     }
 }
 
@@ -158,6 +158,8 @@ pub struct Config {
     pub teclas: BTreeMap<Action, Vec<String>>,
     /// Escolha da tela de compatibilidade ("continuar") e para qual conjunto de faltas ela vale.
     pub compat_lembrar: String,
+    /// "sidera" (a do app Sidera), "pt" ou um dos dicionários de `idiomas/`
+    pub idioma: String,
 }
 
 impl Default for Config {
@@ -186,6 +188,7 @@ impl Default for Config {
             eq_salvas: BTreeMap::new(),
             teclas: BTreeMap::new(),
             compat_lembrar: String::new(),
+            idioma: "sidera".into(),
         }
     }
 }
@@ -212,6 +215,10 @@ impl Config {
     /// O layout com que Tocando agora abre.
     pub fn layout_inicial(&self) -> Layout {
         self.layout_ultimo.filter(|_| self.layout_lembrar).unwrap_or(self.layout_padrao)
+    }
+    /// Só a língua, para as mensagens de antes de o app abrir (e sem mexer no arquivo).
+    pub fn idioma_salvo() -> String {
+        std::fs::read_to_string(path()).ok().and_then(|s| s.parse::<toml::Table>().ok()).and_then(|t| t.get("idioma")?.as_str().map(String::from)).unwrap_or_default()
     }
     pub fn load() -> Config {
         let p = path();

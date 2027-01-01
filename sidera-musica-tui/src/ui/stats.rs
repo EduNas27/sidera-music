@@ -13,9 +13,9 @@ pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
     let st = &app.stats;
     // cartões
     let cards = [
-        ("TEMPO OUVIDO", util::fmt_long(st.total_secs())),
-        ("VEZES TOCADAS", util::fmt_int(st.total_plays() as usize)),
-        ("MÚSICAS DIFERENTES", util::fmt_int(st.distinct())),
+        (t!("TEMPO OUVIDO"), util::fmt_long(st.total_secs())),
+        (t!("VEZES TOCADAS"), util::fmt_int(st.total_plays() as usize)),
+        (t!("MÚSICAS DIFERENTES"), util::fmt_int(st.distinct())),
     ];
     let cw = b.width / 3;
     for (i, (t, v)) in cards.iter().enumerate() {
@@ -28,7 +28,7 @@ pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
     // gráfico dos últimos 14 dias
     let gh = (b.height.saturating_sub(5) / 2).clamp(7, 14);
     let gr = Rect { x: b.x, y: b.y + 5, width: b.width, height: gh };
-    let inner = panel(f.buffer_mut(), gr, &p, Some("Últimos 14 dias"), true, true);
+    let inner = panel(f.buffer_mut(), gr, &p, Some(t!("Últimos 14 dias")), true, true);
     let buf = f.buffer_mut();
     let days = st.last_days(util::now_secs());
     let max = days.iter().map(|d| d.1).fold(0.0, f64::max).max(60.0);
@@ -56,7 +56,7 @@ pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
                 buf[(x + kx, y)].set_symbol(E[k]).set_fg(p.accent2.mix(p.accent, t).mix(theme::WHITE, t * 0.4).c());
             }
         }
-        let lab = if i == 13 { "hoje".to_string() } else { label.clone() };
+        let lab = if i == 13 { t!("hoje").to_string() } else { label.clone() };
         let lab = if col_w < 5 { lab.chars().take(2).collect() } else { lab };
         put(buf, x, inner.y + ch, col_w, &lab, fg(if i == 13 { theme::PALE } else { theme::DIM }));
         if *secs > 0.0 && col_w >= 5 {
@@ -74,7 +74,7 @@ pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
         return;
     }
     let half = b.width / 2;
-    let tops = [("Músicas mais tocadas", true), ("Artistas mais ouvidos", false)];
+    let tops = [(t!("Músicas mais tocadas"), true), (t!("Artistas mais ouvidos"), false)];
     for (k, (title, songs)) in tops.iter().enumerate() {
         let rr = Rect { x: b.x + half * k as u16, y: ty, width: half - 1, height: th };
         let inner = panel(f.buffer_mut(), rr, &p, Some(title), false, true);
@@ -92,9 +92,9 @@ pub fn draw(app: &mut App, f: &mut Frame, r: Rect) {
             st.top_artists(inner.height as usize).into_iter().map(|(a, n)| (a, String::new(), n)).collect()
         };
         if list.is_empty() {
-            put(buf, inner.x, inner.y, inner.width, "Ainda sem dados.", fg(theme::DIM));
-            put(buf, inner.x, inner.y + 1, inner.width, "Uma música conta depois de 30 s", fg(theme::DIM));
-            put(buf, inner.x, inner.y + 2, inner.width, "ou da metade dela.", fg(theme::DIM));
+            put(buf, inner.x, inner.y, inner.width, t!("Ainda sem dados."), fg(theme::DIM));
+            put(buf, inner.x, inner.y + 1, inner.width, t!("Uma música conta depois de 30 s"), fg(theme::DIM));
+            put(buf, inner.x, inner.y + 2, inner.width, t!("ou da metade dela."), fg(theme::DIM));
         }
         let maxn = list.first().map(|x| x.2).unwrap_or(1).max(1);
         for (i, (a, b2, n)) in list.iter().enumerate() {

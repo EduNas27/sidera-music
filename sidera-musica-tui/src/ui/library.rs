@@ -40,14 +40,14 @@ fn left(app: &mut App, f: &mut Frame, r: Rect) {
     let p = app.palette;
     let buf = f.buffer_mut();
     // busca
-    let filt = if app.lib_filter.is_empty() { format!("{} filtra a biblioteca", app.keys.label(crate::keys::Action::FiltrarBiblioteca)) } else { format!("⌕ {}", app.lib_filter) };
+    let filt = if app.lib_filter.is_empty() { tf!("{} filtra a biblioteca", app.keys.label(crate::keys::Action::FiltrarBiblioteca)) } else { format!("⌕ {}", app.lib_filter) };
     put(buf, r.x, r.y, r.width, &filt, fg(if app.lib_filter.is_empty() { theme::DIM } else { theme::TEXT }));
     // abas
     let mut x = r.x;
     let ty = r.y + 2;
-    for (i, t) in libview::TABS.iter().enumerate() {
+    for (i, t) in libview::TABS.iter().map(|t| crate::lingua::t(t)).enumerate() {
         let start = x;
-        let full: u16 = libview::TABS.iter().map(|t| width(t) + 2).sum();
+        let full: u16 = libview::TABS.iter().map(|t| width(crate::lingua::t(t)) + 2).sum();
         let short = if r.width + 2 < full { t.split(' ').next().unwrap_or(t).to_string() + &t.chars().skip(2).take(3).collect::<String>() } else { t.to_string() };
         if i == app.lib_tab {
             x += put_grad(buf, x, ty, r.right().saturating_sub(x), &short, |s| p.grad3(0.1 + s * 0.6), true);
@@ -67,7 +67,7 @@ fn left(app: &mut App, f: &mut Frame, r: Rect) {
     let tr = Rect { x: r.x, y: r.y + 4, width: r.width, height: r.height.saturating_sub(4) };
     let h = tr.height as usize;
     if app.lib_rows.is_empty() {
-        let msg = if app.scanning { "Lendo a biblioteca…" } else if app.cfg.fontes.is_empty() && app.sources.is_empty() { "Nenhuma fonte de música. Adicione em F9 › Fontes." } else if app.so_favoritas { "Nenhuma favorita por aqui." } else { "Nada por aqui." };
+        let msg = if app.scanning { t!("Lendo a biblioteca…") } else if app.cfg.fontes.is_empty() && app.sources.is_empty() { t!("Nenhuma fonte de música. Adicione em F9 › Fontes.") } else if app.so_favoritas { t!("Nenhuma favorita por aqui.") } else { t!("Nada por aqui.") };
         put(buf, tr.x, tr.y, tr.width, msg, fg(theme::MUTED));
         return;
     }
@@ -105,7 +105,7 @@ fn left(app: &mut App, f: &mut Frame, r: Rect) {
 fn right(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     let p = app.palette;
     let Some(key) = app.lib_open.clone() else {
-        put(f.buffer_mut(), r.x, r.y, r.width, "Escolha um item à esquerda.", fg(theme::MUTED));
+        put(f.buffer_mut(), r.x, r.y, r.width, t!("Escolha um item à esquerda."), fg(theme::MUTED));
         return;
     };
     if app.lib_list.is_empty() {
@@ -126,18 +126,18 @@ fn right(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     y += 1;
     let title = match &key {
         NodeKey::Album(_) => first.info.album.clone(),
-        NodeKey::Artist(_) => first.info.album_artist.clone(),
-        NodeKey::Genre(_) => first.info.genre.clone().unwrap_or_else(|| "Sem gênero".into()),
+        NodeKey::Artist(_) => crate::lingua::artista(&first.info.album_artist).to_string(),
+        NodeKey::Genre(_) => first.info.genre.clone().unwrap_or_else(|| t!("Sem gênero").into()),
         NodeKey::Folder(pth) => app.lib_rows.get(app.lib_sel).filter(|r| r.key == key).map(|r| r.label.clone()).unwrap_or_else(|| pth.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()),
     };
     put_grad(buf, x, y, w, &title, |s| p.grad3(s * 0.95), true);
     y += 1;
     let sub = match &key {
-        NodeKey::Album(_) => format!("{}{}", first.info.album_artist, first.info.year.map(|y| format!(" ◆ {y}")).unwrap_or_default()),
+        NodeKey::Album(_) => format!("{}{}", crate::lingua::artista(&first.info.album_artist), first.info.year.map(|y| format!(" ◆ {y}")).unwrap_or_default()),
         NodeKey::Folder(pth) => util::tilde(pth),
         _ => {
             let albums: std::collections::HashSet<String> = app.lib_list.iter().map(|&i| app.tracks[i].album_key()).collect();
-            util::plural(albums.len(), "álbum", "álbuns")
+            util::plural(albums.len(), t!("álbum"), t!("álbuns"))
         }
     };
     put(buf, x, y, w, &sub, fg(theme::TEXT));
@@ -148,10 +148,10 @@ fn right(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     }
     // botões
     let mut bx = x;
-    let b1 = pill(buf, bx, y, " ▶ tocar ", &p, w);
+    let b1 = pill(buf, bx, y, t!(" ▶ tocar "), &p, w);
     app.hits.push((Rect { x: bx, y, width: b1, height: 1 }, Hit::Btn(Btn::PlayAll)));
     bx += b1 + 2;
-    for (s, b) in [("⇄ aleatório", Btn::ShuffleAll), ("＋ playlist", Btn::AddPlaylist)] {
+    for (s, b) in [(t!("⇄ aleatório"), Btn::ShuffleAll), (t!("＋ playlist"), Btn::AddPlaylist)] {
         if bx + width(s) + 2 > r.right() {
             break;
         }
@@ -165,7 +165,7 @@ fn right(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
         let mut fmts: Vec<String> = app.lib_list.iter().map(|&i| app.tracks[i].info.format.clone()).collect();
         fmts.sort();
         fmts.dedup();
-        let resumo = format!("{} · {} · {}", util::plural(app.lib_list.len(), "música", "músicas"), util::fmt_long(total), fmts.join("/"));
+        let resumo = format!("{} · {} · {}", util::plural(app.lib_list.len(), t!("música"), t!("músicas")), util::fmt_long(total), fmts.join("/"));
         put(buf, x, y, w, &resumo, fg(theme::MUTED));
     }
     // lista de músicas

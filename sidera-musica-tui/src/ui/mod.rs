@@ -268,10 +268,10 @@ fn stars(buf: &mut Buffer, a: Rect) {
 
 fn too_small(buf: &mut Buffer, a: Rect, p: &theme::Palette) {
     let y = a.y + a.height / 2;
-    let msg = "Aumente a janela";
+    let msg = t!("Aumente a janela");
     let x = a.x + a.width.saturating_sub(width(msg) + 2) / 2;
     put_grad(buf, x, y.saturating_sub(1), a.width, &format!("✦ {msg}"), |t| p.grad3(t), true);
-    let sub = format!("mínimo 30×5 · agora {}×{}", a.width, a.height);
+    let sub = tf!("mínimo 30×5 · agora {}×{}", a.width, a.height);
     put(buf, a.x + a.width.saturating_sub(width(&sub)) / 2, y + 1, a.width, &sub, fg(theme::MUTED));
 }
 
@@ -282,10 +282,10 @@ fn status(app: &App) -> String {
         v.push(format!("☾ {}", util::fmt_dur(t.ceil())));
     }
     if app.so_favoritas {
-        v.push("só ♥".to_string());
+        v.push(t!("só ♥").to_string());
     }
     if app.mudo {
-        v.push("mudo".to_string());
+        v.push(t!("mudo").to_string());
     }
     v.join(" · ")
 }
@@ -297,7 +297,7 @@ fn header(app: &mut App, buf: &mut Buffer, r: Rect) {
     x += put(buf, x, r.y, 8, " música", fg(theme::DIM));
     x += put(buf, x, r.y, 3, " ┃ ", fg(theme::DIM));
     // lado direito: total de músicas e relógio
-    let total = if app.tracks.is_empty() { String::new() } else { format!("{} ", util::plural(app.tracks.len(), "música", "músicas")) };
+    let total = if app.tracks.is_empty() { String::new() } else { format!("{} ", util::plural(app.tracks.len(), t!("música"), t!("músicas"))) };
     let st = status(app);
     let clock = if st.is_empty() { util::local_hm() } else { format!("{st} · {}", util::local_hm()) };
     let right_full = format!("{total}· {clock} ");
@@ -310,7 +310,7 @@ fn header(app: &mut App, buf: &mut Buffer, r: Rect) {
         SCREENS
             .iter()
             .map(|(s, k, full, sh)| {
-                let name = if only_active && *s != app.screen { "" } else if short { sh } else { full };
+                let name = crate::lingua::t(if only_active && *s != app.screen { "" } else if short { sh } else { full });
                 if *s == app.screen {
                     width(k) + 1 + width(name) + 4
                 } else {
@@ -331,7 +331,7 @@ fn header(app: &mut App, buf: &mut Buffer, r: Rect) {
         (true, true, false)
     };
     for (i, (s, k, full, sh)) in SCREENS.iter().enumerate() {
-        let n = if only && *s != app.screen { "" } else if short { sh } else { full };
+        let n = crate::lingua::t(if only && *s != app.screen { "" } else if short { sh } else { full });
         let label = if n.is_empty() { k.to_string() } else { format!("{k} {n}") };
         let start = x;
         if *s == app.screen {
@@ -386,101 +386,101 @@ fn hints(app: &App) -> Vec<(String, &'static str)> {
     let mut v: Vec<(String, &'static str)> = vec![];
     match app.screen {
         Screen::Biblioteca => {
-            v.push((k(Action::Tocar), "tocar"));
-            v.push((k(Action::PorNaFila), "fila"));
-            v.push((k(Action::TocarASeguir), "a seguir"));
-            v.push((k(Action::AdicionarPlaylist), "playlist"));
-            v.push((k(Action::AbaSeguinte), "aba"));
-            v.push((k(Action::FiltrarBiblioteca), "filtrar"));
-            v.push((k(Action::SoFavoritas), "só ♥"));
-            v.push((k(Action::EditarTags), "editar"));
+            v.push((k(Action::Tocar), n!("tocar")));
+            v.push((k(Action::PorNaFila), n!("fila")));
+            v.push((k(Action::TocarASeguir), n!("a seguir")));
+            v.push((k(Action::AdicionarPlaylist), n!("playlist")));
+            v.push((k(Action::AbaSeguinte), n!("aba")));
+            v.push((k(Action::FiltrarBiblioteca), n!("filtrar")));
+            v.push((k(Action::SoFavoritas), n!("só ♥")));
+            v.push((k(Action::EditarTags), n!("editar")));
         }
         Screen::Fila => {
-            v.push((k(Action::Remover), "tirar"));
-            v.push((k(Action::Desfazer), "desfazer"));
-            v.push((kp(Action::DescerItem, Action::SubirItem), "mover"));
-            v.push((k(Action::LimparFila), "limpar"));
-            v.push((k(Action::SalvarFila), "salvar"));
-            v.push((k(Action::IrParaAtual), "atual"));
+            v.push((k(Action::Remover), n!("tirar")));
+            v.push((k(Action::Desfazer), n!("desfazer")));
+            v.push((kp(Action::DescerItem, Action::SubirItem), n!("mover")));
+            v.push((k(Action::LimparFila), n!("limpar")));
+            v.push((k(Action::SalvarFila), n!("salvar")));
+            v.push((k(Action::IrParaAtual), n!("atual")));
         }
         Screen::Busca if app.search_edit => {
-            v.push(("Enter".into(), "ver os resultados"));
-            v.push(("Ctrl+H".into(), "apagar letra"));
-            v.push(("Ctrl+X".into(), "limpar"));
+            v.push(("Enter".into(), n!("ver os resultados")));
+            v.push(("Ctrl+H".into(), n!("apagar letra")));
+            v.push(("Ctrl+X".into(), n!("limpar")));
         }
         Screen::Busca => {
-            v.push((k(Action::Busca), "digitar"));
-            v.push((k(Action::Tocar), "tocar/abrir"));
-            v.push((k(Action::PorNaFila), "fila"));
-            v.push((k(Action::TocarASeguir), "a seguir"));
-            v.push((k(Action::AdicionarPlaylist), "playlist"));
+            v.push((k(Action::Busca), n!("digitar")));
+            v.push((k(Action::Tocar), n!("tocar/abrir")));
+            v.push((k(Action::PorNaFila), n!("fila")));
+            v.push((k(Action::TocarASeguir), n!("a seguir")));
+            v.push((k(Action::AdicionarPlaylist), n!("playlist")));
         }
         Screen::Playlists => {
-            v.push((k(Action::NovaPlaylist), "nova"));
-            v.push((k(Action::EditarTags), if app.pl_focus == crate::app::Focus::Left { "renomear" } else { "editar" }));
-            v.push((k(Action::Remover), if app.pl_focus == crate::app::Focus::Left { "excluir" } else { "tirar" }));
-            v.push((k(Action::Desfazer), "desfazer"));
-            v.push((kp(Action::DescerItem, Action::SubirItem), "mover"));
-            v.push((k(Action::ImportarPlaylist), "importar"));
-            v.push((k(Action::ExportarPlaylist), "exportar"));
+            v.push((k(Action::NovaPlaylist), n!("nova")));
+            v.push((k(Action::EditarTags), if app.pl_focus == crate::app::Focus::Left { n!("renomear") } else { n!("editar") }));
+            v.push((k(Action::Remover), if app.pl_focus == crate::app::Focus::Left { n!("excluir") } else { n!("tirar") }));
+            v.push((k(Action::Desfazer), n!("desfazer")));
+            v.push((kp(Action::DescerItem, Action::SubirItem), n!("mover")));
+            v.push((k(Action::ImportarPlaylist), n!("importar")));
+            v.push((k(Action::ExportarPlaylist), n!("exportar")));
         }
-        Screen::Estatisticas => v.push((k(Action::Remover), "apagar histórico")),
+        Screen::Estatisticas => v.push((k(Action::Remover), n!("apagar histórico"))),
         Screen::Equalizador => {
-            v.push((k(Action::Tocar), "ligar"));
-            v.push((k(Action::AbaSeguinte), "predefinição"));
-            v.push((kp(Action::PaginaCima, Action::PaginaBaixo), "3 dB"));
-            v.push((k(Action::Remover), "zerar banda"));
-            v.push((k(Action::SalvarFila), "salvar"));
-            v.push((k(Action::LimparFila), "excluir"));
+            v.push((k(Action::Tocar), n!("ligar")));
+            v.push((k(Action::AbaSeguinte), n!("predefinição")));
+            v.push((kp(Action::PaginaCima, Action::PaginaBaixo), n!("3 dB")));
+            v.push((k(Action::Remover), n!("zerar banda")));
+            v.push((k(Action::SalvarFila), n!("salvar")));
+            v.push((k(Action::LimparFila), n!("excluir")));
         }
         Screen::Config => {
-            v.push((k(Action::Tocar), "mudar"));
-            v.push((pair(&k(Action::Fechar), &k(Action::Abrir)), "ajustar"));
-            v.push((k(Action::AbaSeguinte), "seção"));
-            v.push((k(Action::Remover), if app.set_section == 7 { "tecla padrão" } else { "remover" }));
+            v.push((k(Action::Tocar), n!("mudar")));
+            v.push((pair(&k(Action::Fechar), &k(Action::Abrir)), n!("ajustar")));
+            v.push((k(Action::AbaSeguinte), n!("seção")));
+            v.push((k(Action::Remover), if app.set_section == 7 { n!("tecla padrão") } else { n!("remover") }));
         }
         Screen::Tocando if app.letra_aberta() => {
-            v.push((pair(&k(Action::Baixo), &k(Action::Cima)), "linha"));
-            v.push((k(Action::Tocar), if app.letra.as_ref().is_some_and(|l| l.letra.is_some()) { "ir ao trecho" } else { "escolher letra" }));
-            v.push((k(Action::Letra), "esconder"));
-            v.push((k(Action::IrParaAtual), "seguir"));
-            v.push((k(Action::EscolherLetra), "arquivo"));
-            v.push((k(Action::ProximoLayout), "layout"));
+            v.push((pair(&k(Action::Baixo), &k(Action::Cima)), n!("linha")));
+            v.push((k(Action::Tocar), if app.letra.as_ref().is_some_and(|l| l.letra.is_some()) { n!("ir ao trecho") } else { n!("escolher letra") }));
+            v.push((k(Action::Letra), n!("esconder")));
+            v.push((k(Action::IrParaAtual), n!("seguir")));
+            v.push((k(Action::EscolherLetra), n!("arquivo")));
+            v.push((k(Action::ProximoLayout), n!("layout")));
         }
         Screen::Tocando => {
-            v.push((k(Action::TocarPausar), "tocar/pausar"));
-            v.push((k(Action::ProximoLayout), "layout"));
+            v.push((k(Action::TocarPausar), n!("tocar/pausar")));
+            v.push((k(Action::ProximoLayout), n!("layout")));
             if app.layout == Layout::Centralizado {
-                v.push((k(Action::PainelFila), if app.cfg.painel_fila { "fechar painel" } else { "fila" }));
+                v.push((k(Action::PainelFila), if app.cfg.painel_fila { n!("fechar painel") } else { n!("fila") }));
                 if app.cfg.painel_fila {
-                    v.push((k(Action::AbaSeguinte), "aba"));
-                    v.push((k(Action::Tocar), if app.painel_aba == crate::app::Aba::Fila { "tocar" } else { "ouvir" }));
+                    v.push((k(Action::AbaSeguinte), n!("aba")));
+                    v.push((k(Action::Tocar), if app.painel_aba == crate::app::Aba::Fila { n!("tocar") } else { n!("ouvir") }));
                 }
             }
             if app.layout == Layout::Palco {
-                v.push((k(Action::Visualizador), "barras/ondas"));
+                v.push((k(Action::Visualizador), n!("barras/ondas")));
             }
-            v.push((pair(&k(Action::Anterior), &k(Action::Proxima)), "música"));
+            v.push((pair(&k(Action::Anterior), &k(Action::Proxima)), n!("música")));
             v.push((pair(&k(Action::Voltar10), &k(Action::Avancar10)), "10 s"));
-            v.push((kp(Action::VolumeMenos, Action::VolumeMais), "volume"));
-            v.push((k(Action::Letra), "letra"));
+            v.push((kp(Action::VolumeMenos, Action::VolumeMais), n!("volume")));
+            v.push((k(Action::Letra), n!("letra")));
             v.push((k(Action::Favoritar), "♥"));
-            v.push((k(Action::Timer), "timer"));
+            v.push((k(Action::Timer), n!("timer")));
         }
-        Screen::Ajuda => v.push((pair(&k(Action::Baixo), &k(Action::Cima)), "rolar")),
+        Screen::Ajuda => v.push((pair(&k(Action::Baixo), &k(Action::Cima)), n!("rolar"))),
     }
     // sempre à vista, mesmo quando o rodapé não cabe inteiro
     let at = v.len().min(3);
-    v.insert(at, (k(Action::Paleta), "comandos"));
-    v.insert(at + 1, (k(Action::Ajuda), "ajuda"));
-    v.push((if tty { "1–9".to_string() } else { kp(Action::TelaAnterior, Action::TelaSeguinte) }, "telas"));
-    v.push((k(Action::Sair), "sair"));
-    v
+    v.insert(at, (k(Action::Paleta), n!("comandos")));
+    v.insert(at + 1, (k(Action::Ajuda), n!("ajuda")));
+    v.push((if tty { "1–9".to_string() } else { kp(Action::TelaAnterior, Action::TelaSeguinte) }, n!("telas")));
+    v.push((k(Action::Sair), n!("sair")));
+    v.into_iter().map(|(k, d)| (k, crate::lingua::t(d))).collect()
 }
 
 fn footer(app: &mut App, buf: &mut Buffer, r: Rect) {
     let p = app.palette;
-    let motto = "solitude entre as estrelas ✦";
+    let motto = t!("solitude entre as estrelas ✦");
     let seletor = if app.screen == Screen::Tocando { Some(largura_seletor(app.layout, r.width < 110)) } else { None };
     let room = r.width.saturating_sub(seletor.unwrap_or(width(motto)) + 3);
     let mut x = r.x + 1;
@@ -537,7 +537,7 @@ pub fn mini_player(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     }
     let buf = f.buffer_mut();
     let Some(t) = app.now.clone() else {
-        put(buf, inner.x, inner.y, inner.width, "Nada tocando · Enter toca o item selecionado", fg(theme::MUTED));
+        put(buf, inner.x, inner.y, inner.width, t!("Nada tocando · Enter toca o item selecionado"), fg(theme::MUTED));
         return;
     };
     let th = inner.height.min(2);
@@ -549,7 +549,7 @@ pub fn mini_player(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     let info_w = (inner.width / 3).max(20).min(inner.right().saturating_sub(x));
     put_grad(buf, x, inner.y, info_w, &t.info.title, |s| p.grad3(0.1 + s * 0.8), true);
     if inner.height > 1 {
-        put(buf, x, inner.y + 1, info_w, &format!("{} ◆ {}", t.info.artist, t.info.album), fg(theme::MUTED));
+        put(buf, x, inner.y + 1, info_w, &format!("{} ◆ {}", crate::lingua::artista(&t.info.artist), t.info.album), fg(theme::MUTED));
     }
     // visualizador pequeno
     let vx = x + info_w + 2;
@@ -641,7 +641,7 @@ pub fn track_row_as(app: &App, buf: &mut Buffer, r: Rect, idx: usize, num: Optio
     let title_st = if playing { fg(p.accent.mix(theme::WHITE, 0.35)).add_modifier(Modifier::BOLD) } else { fg(theme::TEXT) };
     put(buf, x, r.y, tw.saturating_sub(1), &t.info.title, title_st);
     if aw > 3 {
-        let s = if show_album { format!("{} · {}", t.info.artist, t.info.album) } else { t.info.artist.clone() };
+        let s = if show_album { format!("{} · {}", crate::lingua::artista(&t.info.artist), t.info.album) } else { crate::lingua::artista(&t.info.artist).to_string() };
         put(buf, x + tw, r.y, aw.saturating_sub(1), &s, fg(theme::MUTED));
     }
     if fav {
@@ -749,5 +749,51 @@ mod tests {
         assert!(app.mini);
         app.act(Action::MiniPlayer);
         assert!(!app.mini);
+    }
+
+    /// Todas as telas em todas as línguas: não estoura, e o que foi traduzido aparece.
+    /// SIDERA_TELAS=pasta grava cada tela em texto, para ler.
+    #[test]
+    fn todas_as_telas_em_todas_as_linguas() {
+        let pasta = std::env::var("SIDERA_TELAS").ok();
+        for (cod, _) in crate::lingua::opcoes().into_iter().filter(|x| x.0 != "sidera") {
+            crate::lingua::usar(&cod);
+            let (mut app, _c) = App::teste();
+            app.play_indices(&[0, 1, 2], 1);
+            for (s, tecla, nome, _) in SCREENS {
+                app.screen = s;
+                app.mini = false;
+                let secoes = if s == Screen::Config { crate::input::SETTINGS.len() } else { 1 };
+                for i in 0..secoes {
+                    app.set_section = i;
+                    for (w, h) in [(60, 20), (100, 30), (160, 45), (240, 70)] {
+                        let b = quadro(&mut app, w, h);
+                        if w == 240 {
+                            assert!(tem(&b, crate::lingua::t(nome)), "{cod}: {nome}");
+                        }
+                        if let (Some(p), 160) = (&pasta, w) {
+                            std::fs::write(format!("{p}/{cod}-{tecla}-{i}.txt"), linhas(&b).join("\n")).unwrap();
+                        }
+                    }
+                }
+            }
+            crate::lingua::usar("pt");
+        }
+    }
+
+    /// A última linha de F9 › Aparência é o idioma, e dá para chegar nela e trocar pelo teclado.
+    #[test]
+    fn idioma_troca_pelo_teclado() {
+        let (mut app, _c) = App::teste();
+        app.cfg.idioma = "pt".into();
+        app.screen = Screen::Config;
+        app.set_section = 1;
+        app.set_focus = crate::app::Focus::Right;
+        app.act(Action::Fim);
+        assert!(linhas(&quadro(&mut app, 160, 45)).iter().any(|l| l.contains("▌ ") && l.contains("Idioma")));
+        app.act(Action::Abrir);
+        assert_eq!(app.cfg.idioma, "en");
+        assert!(tem(&quadro(&mut app, 160, 45), "Language"));
+        crate::lingua::usar("pt");
     }
 }

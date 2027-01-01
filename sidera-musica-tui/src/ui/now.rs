@@ -72,7 +72,7 @@ fn classico(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     let buf = f.buffer_mut();
     if ar {
         y += 1;
-        put(buf, tx.x, y, tx.width, &format!("{}  ✧", spaced("TOCANDO AGORA")), fg(theme::MUTED));
+        put(buf, tx.x, y, tx.width, &format!("{}  ✧", spaced(t!("TOCANDO AGORA"))), fg(theme::MUTED));
         y += 2;
     }
     titulo(app, buf, tx, y, &t, false);
@@ -95,11 +95,11 @@ fn classico(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     }
     if inner.height > passo * 2 {
         let y2 = inner.y + passo * 2;
-        let mut x = inner.x + put(buf, inner.x, y2, 7, "volume ", fg(theme::MUTED));
+        let mut x = inner.x + put(buf, inner.x, y2, 12, t!("volume "), fg(theme::MUTED));
         x += volume_em(app, buf, x, y2) + 3;
-        let eq = if app.cfg.eq.ligado { format!("eq {}", app.cfg.eq.predefinicao) } else { "eq desligado".into() };
+        let eq = if app.cfg.eq.ligado { format!("eq {}", crate::lingua::t(&app.cfg.eq.predefinicao)) } else { t!("eq desligado").into() };
         x += put(buf, x, y2, inner.right().saturating_sub(x), &eq, fg(if app.cfg.eq.ligado { p.accent2.mix(theme::WHITE, 0.3) } else { theme::DIM })) + 4;
-        let sp = format!("velocidade {}×", util::fmt_speed(app.cfg.velocidade));
+        let sp = tf!("velocidade {}×", util::fmt_speed(app.cfg.velocidade));
         put(buf, x, y2, inner.right().saturating_sub(x), &sp, fg(theme::MUTED));
     }
     y = pr.bottom() + 1;
@@ -114,10 +114,10 @@ fn classico(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     if y + 2 >= r.bottom() {
         return;
     }
-    put(buf, tx.x, y, tx.width, &format!("{}  ✧", spaced("A SEGUIR")), fg(theme::MUTED));
+    put(buf, tx.x, y, tx.width, &format!("{}  ✧", spaced(t!("A SEGUIR"))), fg(theme::MUTED));
     y += 2;
     if faltam == 0 {
-        put(buf, tx.x, y, tx.width, "Nada na fila depois desta.", fg(theme::DIM));
+        put(buf, tx.x, y, tx.width, t!("Nada na fila depois desta."), fg(theme::DIM));
     }
     let ratio = covers.font_ratio();
     let ups: Vec<u64> = app.queue.items.iter().skip(start).take(n_ups as usize).copied().collect();
@@ -133,9 +133,9 @@ fn classico(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
         let w = tx.right().saturating_sub(x + width(&dur) + 1);
         let tw = put(buf, x, y, w, &t.info.title, fg(theme::TEXT).add_modifier(Modifier::BOLD)) + 2;
         if row_h > 1 {
-            put(buf, x, y + 1, w, &t.info.artist, fg(theme::MUTED));
+            put(buf, x, y + 1, w, crate::lingua::artista(&t.info.artist), fg(theme::MUTED));
         } else {
-            put(buf, x + tw, y, w.saturating_sub(tw), &t.info.artist, fg(theme::MUTED));
+            put(buf, x + tw, y, w.saturating_sub(tw), crate::lingua::artista(&t.info.artist), fg(theme::MUTED));
         }
         put(buf, tx.right().saturating_sub(width(&dur)), y, width(&dur), &dur, fg(theme::MUTED));
         app.hits.push((Rect { x: c.x, y, width: c.width, height: row_h }, Hit::UpNext(i)));
@@ -195,7 +195,7 @@ fn painel(app: &mut App, f: &mut Frame, r: Rect) {
     let buf = f.buffer_mut();
     // abas
     let mut x = i.x;
-    for (a, nome) in [(Aba::Fila, "Fila"), (Aba::Playlists, "Playlists")] {
+    for (a, nome) in [(Aba::Fila, t!("Fila")), (Aba::Playlists, t!("Playlists"))] {
         let w = if a == app.painel_aba { pill(buf, x, i.y, &format!(" {nome} "), &p, i.right().saturating_sub(x)) } else { put(buf, x + 1, i.y, i.right().saturating_sub(x + 1), nome, fg(theme::MUTED)) + 2 };
         app.hits.push((Rect { x, y: i.y, width: w, height: 1 }, Hit::PainelAba(a)));
         x += w + 1;
@@ -207,12 +207,12 @@ fn painel(app: &mut App, f: &mut Frame, r: Rect) {
     // de onde a fila veio
     match app.fila_de() {
         Some(n) => {
-            let w = put(buf, i.x, i.y + 1, i.width, "tocando da playlist ", fg(theme::MUTED));
+            let w = put(buf, i.x, i.y + 1, i.width, t!("tocando da playlist "), fg(theme::MUTED));
             put(buf, i.x + w, i.y + 1, i.width.saturating_sub(w), &n, fg(p.accent2.mix(theme::WHITE, 0.35)).add_modifier(Modifier::ITALIC | Modifier::BOLD));
         }
         None => {
             let total: f64 = app.queue.items.iter().filter_map(|id| app.track(*id)).map(|t| t.info.duration).sum();
-            put(buf, i.x, i.y + 1, i.width, &format!("{} · {}", util::plural(app.queue.items.len(), "música", "músicas"), util::fmt_long(total)), fg(theme::MUTED));
+            put(buf, i.x, i.y + 1, i.width, &format!("{} · {}", util::plural(app.queue.items.len(), t!("música"), t!("músicas")), util::fmt_long(total)), fg(theme::MUTED));
         }
     }
     let lista = Rect { y: i.y + 3, height: i.height.saturating_sub(3), ..i };
@@ -225,7 +225,7 @@ fn painel(app: &mut App, f: &mut Frame, r: Rect) {
     painel_fila(app, f, fila);
     if ph > 0 {
         let y = fila.bottom() + 1;
-        put(f.buffer_mut(), i.x, y, i.width, &format!("{}  ✧", spaced("PLAYLISTS")), fg(theme::MUTED));
+        put(f.buffer_mut(), i.x, y, i.width, &format!("{}  ✧", spaced(t!("PLAYLISTS"))), fg(theme::MUTED));
         painel_playlists(app, f, Rect { y: y + 2, height: ph - 2, ..i });
     }
 }
@@ -235,7 +235,7 @@ fn painel_fila(app: &mut App, f: &mut Frame, r: Rect) {
     let buf = f.buffer_mut();
     let vis = app.queue_visible();
     if vis.is_empty() {
-        let s = if app.queue.items.is_empty() { "A fila está vazia.".to_string() } else { format!("Nenhuma favorita · {} mostra todas", app.keys.label(Action::SoFavoritas)) };
+        let s = if app.queue.items.is_empty() { t!("A fila está vazia.").to_string() } else { tf!("Nenhuma favorita · {} mostra todas", app.keys.label(Action::SoFavoritas)) };
         put(buf, r.x, r.y, r.width, &s, fg(theme::DIM));
         return;
     }
@@ -258,7 +258,7 @@ fn painel_fila(app: &mut App, f: &mut Frame, r: Rect) {
         match app.by_id.get(&app.queue.items[i]) {
             Some(&ti) => track_row_as(app, buf, line, ti, Some(i + 1), false, app.queue.pos == Some(i) && app.now.is_some()),
             None => {
-                put(buf, line.x + 4, line.y, line.width.saturating_sub(4), "(não está mais na biblioteca)", fg(theme::DIM));
+                put(buf, line.x + 4, line.y, line.width.saturating_sub(4), t!("(não está mais na biblioteca)"), fg(theme::DIM));
             }
         }
         app.hits.push((line, Hit::QueueRow(i)));
@@ -277,7 +277,7 @@ fn painel_playlists(app: &mut App, f: &mut Frame, r: Rect) {
         app.painel_scroll = top;
     }
     let buf = f.buffer_mut();
-    const OUVIR: &str = "▶ ouvir";
+    const OUVIR: &str = n!("▶ ouvir");
     for (vi, i) in (top..pls.len()).take(h).enumerate() {
         let line = linha(r, r.y + vi as u16);
         let pl = pls[i];
@@ -355,7 +355,7 @@ fn palco(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     if app.now.is_none() {
         nada_tocando(app, buf, area, my);
     } else if !app.cfg.visualizador_ligado {
-        put_centro(buf, area, my, &format!("Visualizador desligado · {} liga", app.keys.label(Action::VisualizadorLigado)), fg(theme::MUTED));
+        put_centro(buf, area, my, &tf!("Visualizador desligado · {} liga", app.keys.label(Action::VisualizadorLigado)), fg(theme::MUTED));
     }
 
     // a barra
@@ -424,8 +424,8 @@ pub fn zen(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     // cantos de baixo, quase apagados
     let st = fg(theme::DIM.mix(theme::BG, 0.3));
     let y = r.bottom() - 1;
-    let dica = format!("{} · layout   {} · teclas", app.keys.label(Action::ProximoLayout).replace('+', " "), app.keys.label_curta(Action::Ajuda));
-    let lema = "solitude entre as estrelas ✦";
+    let dica = tf!("{} · layout   {} · teclas", app.keys.label(Action::ProximoLayout).replace('+', " "), app.keys.label_curta(Action::Ajuda));
+    let lema = t!("solitude entre as estrelas ✦");
     if r.width >= width(&dica) + width(lema) + 6 {
         put(buf, r.x + 2, y, width(lema), lema, st.add_modifier(Modifier::ITALIC));
     }

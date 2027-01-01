@@ -1,4 +1,6 @@
 // Sidera Música TUI — versão de terminal do player do Sidera (um produto EduNasc).
+#[macro_use]
+mod lingua;
 mod app;
 mod audio;
 mod compat;
@@ -33,7 +35,7 @@ use std::os::fd::AsRawFd;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-const AJUDA: &str = "Sidera Música TUI — o player de música do Sidera no terminal
+const AJUDA: &str = n!("Sidera Música TUI — o player de música do Sidera no terminal
 
 Uso:
   sidera-musica-tui                abre o player
@@ -41,7 +43,7 @@ Uso:
   sidera-musica-tui --versao       mostra a versão
   sidera-musica-tui --ajuda        esta ajuda
 
-Dentro do app, ? (ou F1) mostra todas as teclas e Alt+Espaço abre a paleta de comandos.";
+Dentro do app, ? (ou F1) mostra todas as teclas e Alt+Espaço abre a paleta de comandos.");
 
 fn term_size() -> (u16, u16) {
     crossterm::terminal::size().unwrap_or((80, 24))
@@ -118,13 +120,14 @@ fn detect_texto_grande() -> bool {
 }
 
 fn main() {
+    lingua::usar(&config::Config::idioma_salvo());
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| matches!(a.as_str(), "--ajuda" | "--help" | "-h")) {
-        println!("{AJUDA}");
+        println!("{}", lingua::t(AJUDA));
         return;
     }
     if args.iter().any(|a| matches!(a.as_str(), "--versao" | "--version" | "-V")) {
-        println!("sidera-musica-tui {}", env!("CARGO_PKG_VERSION"));
+        println!("{}", format!("sidera-musica-tui {}", env!("CARGO_PKG_VERSION")));
         return;
     }
     if args.iter().any(|a| matches!(a.as_str(), "--diagnostico" | "--diagnóstico")) {
@@ -135,12 +138,12 @@ fn main() {
         std::process::exit(compat::print_diagnostic(&rep));
     }
     if let Some(a) = args.first() {
-        eprintln!("Opção desconhecida: {a}\n\n{AJUDA}");
+        eprintln!("{}", tf!("Opção desconhecida: {}\n\n{}", a, lingua::t(AJUDA)));
         std::process::exit(2);
     }
     let Some(_lock) = single_instance() else {
-        println!("✦ O Sidera Música TUI já está aberto em outro terminal.");
-        println!("  Use aquele terminal, o painel do sistema ou o playerctl para controlá-lo.");
+        println!("{}", t!("✦ O Sidera Música TUI já está aberto em outro terminal."));
+        println!("{}", t!("  Use aquele terminal, o painel do sistema ou o playerctl para controlá-lo."));
         return;
     };
     let _ = std::fs::create_dir_all(util::config_dir());
@@ -163,7 +166,7 @@ fn main() {
         Ok(t) => t,
         Err(e) => {
             restore();
-            eprintln!("Não foi possível abrir o terminal: {e}");
+            eprintln!("{}", tf!("Não foi possível abrir o terminal: {}", e));
             std::process::exit(1);
         }
     };
@@ -184,7 +187,7 @@ fn main() {
             for l in &log {
                 println!("  • {l}");
             }
-            print!("\n  Pressione Enter para voltar ao Sidera Música… ");
+            print!("{}", t!("\n  Pressione Enter para voltar ao Sidera Música… "));
             let _ = stdout().flush();
             let mut s = String::new();
             let _ = std::io::stdin().read_line(&mut s);

@@ -18,16 +18,16 @@ pub fn queue(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     let p = app.palette;
     let (b, m) = body_and_mini(r);
     let total: f64 = app.queue.items.iter().filter_map(|id| app.track(*id)).map(|t| t.info.duration).sum();
-    let title = format!("Fila · {} · {}", util::plural(app.queue.items.len(), "música", "músicas"), util::fmt_long(total));
+    let title = tf!("Fila · {} · {}", util::plural(app.queue.items.len(), t!("música"), t!("músicas")), util::fmt_long(total));
     let inner = panel(f.buffer_mut(), b, &p, Some(&title), true, true);
     let buf = f.buffer_mut();
     if app.queue.items.is_empty() {
-        put(buf, inner.x, inner.y, inner.width, &format!("A fila está vazia. Na Biblioteca, Enter toca e {} põe na fila.", app.keys.label(Action::PorNaFila)), fg(theme::MUTED));
+        put(buf, inner.x, inner.y, inner.width, &tf!("A fila está vazia. Na Biblioteca, Enter toca e {} põe na fila.", app.keys.label(Action::PorNaFila)), fg(theme::MUTED));
     }
     let h = inner.height as usize;
     let vis = app.queue_visible();
     if vis.is_empty() && !app.queue.items.is_empty() {
-        put(buf, inner.x, inner.y, inner.width, &format!("Nenhuma favorita na fila · {} mostra todas", app.keys.label(Action::SoFavoritas)), fg(theme::MUTED));
+        put(buf, inner.x, inner.y, inner.width, &tf!("Nenhuma favorita na fila · {} mostra todas", app.keys.label(Action::SoFavoritas)), fg(theme::MUTED));
     }
     scroll_to(vis.iter().position(|i| *i == app.q_sel).unwrap_or(0), &mut app.q_scroll, h);
     let cur = app.queue.pos;
@@ -54,7 +54,7 @@ pub fn queue(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
                 }
             }
             None => {
-                put(buf, line.x + 4, y, line.width - 4, "(não está mais na biblioteca)", fg(theme::DIM));
+                put(buf, line.x + 4, y, line.width - 4, t!("(não está mais na biblioteca)"), fg(theme::DIM));
             }
         }
         app.hits.push((line, Hit::QueueRow(i)));
@@ -65,14 +65,14 @@ pub fn queue(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
 pub fn search(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     let p = app.palette;
     let (b, m) = body_and_mini(r);
-    let inner = panel(f.buffer_mut(), b, &p, Some("Busca em toda a biblioteca"), true, true);
+    let inner = panel(f.buffer_mut(), b, &p, Some(t!("Busca em toda a biblioteca")), true, true);
     let buf = f.buffer_mut();
     // campo
     let field = Rect { x: inner.x, y: inner.y, width: inner.width, height: 1 };
     for x in field.left()..field.right() {
         buf[(x, field.y)].set_bg(theme::KEYBG.c());
     }
-    let shown = if app.search.is_empty() && !app.search_edit { "digite para buscar (artista, álbum, música)…".to_string() } else { app.search.clone() };
+    let shown = if app.search.is_empty() && !app.search_edit { t!("digite para buscar (artista, álbum, música)…").to_string() } else { app.search.clone() };
     let fx = put(buf, field.x + 1, field.y, 2, "⌕ ", fg(p.accent));
     let w = put(buf, field.x + 1 + fx, field.y, field.width.saturating_sub(4), &shown, fg(if app.search.is_empty() && !app.search_edit { theme::DIM } else { theme::WHITE }));
     if app.search_edit {
@@ -84,7 +84,7 @@ pub fn search(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     let lr = Rect { x: inner.x, y: inner.y + 2, width: inner.width, height: inner.height.saturating_sub(2) };
     if app.search_rows.is_empty() {
         if !app.search.is_empty() {
-            put(buf, lr.x, lr.y, lr.width, "Nada encontrado.", fg(theme::MUTED));
+            put(buf, lr.x, lr.y, lr.width, t!("Nada encontrado."), fg(theme::MUTED));
         }
     }
     let h = lr.height as usize;
@@ -103,11 +103,11 @@ pub fn search(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
             SearchRow::Song(ti) => track_row(app, buf, Rect { x: line.x + 2, width: line.width - 2, ..line }, ti, None, true),
             SearchRow::Album(_, a, ar) => {
                 let w = put(buf, line.x + 2, y, line.width / 2, &a, fg(theme::TEXT).add_modifier(Modifier::BOLD));
-                put(buf, line.x + 4 + w, y, line.width.saturating_sub(w + 4), &ar, fg(theme::MUTED));
+                put(buf, line.x + 4 + w, y, line.width.saturating_sub(w + 4), crate::lingua::artista(&ar), fg(theme::MUTED));
             }
             SearchRow::Artist(_, a, n) => {
-                let c = util::plural(n, "música", "músicas");
-                put(buf, line.x + 2, y, line.width.saturating_sub(width(&c) + 4), &a, fg(theme::TEXT).add_modifier(Modifier::BOLD));
+                let c = util::plural(n, t!("música"), t!("músicas"));
+                put(buf, line.x + 2, y, line.width.saturating_sub(width(&c) + 4), crate::lingua::artista(&a), fg(theme::TEXT).add_modifier(Modifier::BOLD));
                 put(buf, line.right() - width(&c), y, width(&c), &c, fg(theme::DIM));
             }
         }
@@ -121,21 +121,21 @@ pub fn playlists(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     let (b, m) = body_and_mini(r);
     let lw = (b.width * 32 / 100).clamp(26, 44);
     let lr = Rect { width: lw, ..b };
-    let inner = panel(f.buffer_mut(), lr, &p, Some("Playlists"), true, app.pl_focus == Focus::Left);
+    let inner = panel(f.buffer_mut(), lr, &p, Some(t!("Playlists")), true, app.pl_focus == Focus::Left);
     let n = app.pl_count();
     let buf = f.buffer_mut();
     let mut rows: Vec<(usize, Option<&str>)> = vec![];
     for i in 0..n {
         if i == 0 {
-            rows.push((usize::MAX, Some("AUTOMÁTICAS")));
+            rows.push((usize::MAX, Some(t!("AUTOMÁTICAS"))));
         }
         if i == AUTO_PLAYLISTS.len() {
-            rows.push((usize::MAX, Some("SUAS PLAYLISTS")));
+            rows.push((usize::MAX, Some(t!("SUAS PLAYLISTS"))));
         }
         rows.push((i, None));
     }
     if app.store.playlists.is_empty() {
-        rows.push((usize::MAX, Some("SUAS PLAYLISTS")));
+        rows.push((usize::MAX, Some(t!("SUAS PLAYLISTS"))));
         rows.push((usize::MAX - 1, None));
     }
     let h = inner.height as usize;
@@ -149,7 +149,7 @@ pub fn playlists(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
             continue;
         }
         if *i == usize::MAX - 1 {
-            put(buf, line.x, y, line.width, &format!("{} cria · {} importa M3U", app.keys.label(Action::NovaPlaylist), app.keys.label(Action::ImportarPlaylist)), fg(theme::DIM));
+            put(buf, line.x, y, line.width, &tf!("{} cria · {} importa M3U", app.keys.label(Action::NovaPlaylist), app.keys.label(Action::ImportarPlaylist)), fg(theme::DIM));
             continue;
         }
         if *i == app.pl_sel {
@@ -170,28 +170,28 @@ pub fn playlists(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
     let total: f64 = items.iter().filter_map(|x| x.0).map(|i| app.tracks[i].info.duration).sum();
     let inner = panel(f.buffer_mut(), rr, &p, None, false, app.pl_focus == Focus::Right);
     let buf = f.buffer_mut();
-    put(buf, inner.x, inner.y, inner.width, &format!("{}  ✧", spaced("PLAYLIST")), fg(theme::MUTED));
+    put(buf, inner.x, inner.y, inner.width, &format!("{}  ✧", spaced(t!("PLAYLIST"))), fg(theme::MUTED));
     put_grad(buf, inner.x, inner.y + 1, inner.width, &name, |t| p.grad3(t), true);
-    let desc = if app.pl_sel < AUTO_PLAYLISTS.len() { AUTO_PLAYLISTS[app.pl_sel].1.to_string() } else { "Sua playlist".into() };
+    let desc = if app.pl_sel < AUTO_PLAYLISTS.len() { crate::lingua::t(AUTO_PLAYLISTS[app.pl_sel].1).to_string() } else { t!("Sua playlist").into() };
     let missing = items.iter().filter(|x| x.0.is_none()).count();
-    let mut info = format!("{desc} · {} · {}", util::plural(items.len(), "música", "músicas"), util::fmt_long(total));
+    let mut info = format!("{desc} · {} · {}", util::plural(items.len(), t!("música"), t!("músicas")), util::fmt_long(total));
     if missing > 0 {
-        info.push_str(&format!(" · {missing} fora da biblioteca"));
+        info.push_str(&tf!(" · {} fora da biblioteca", missing));
     }
     put(buf, inner.x, inner.y + 2, inner.width, &info, fg(theme::MUTED));
     let lr2 = Rect { x: inner.x, y: inner.y + 4, width: inner.width, height: inner.height.saturating_sub(4) };
     if items.is_empty() {
         let msg = match app.pl_sel {
-            0 => format!("Nenhuma favorita ainda: aperte {} numa música.", app.keys.label(Action::Favoritar)),
-            1 | 2 => "Ouça algumas músicas e elas aparecem aqui.".into(),
-            _ => format!("Vazia. Na Biblioteca, {} adiciona músicas a uma playlist.", app.keys.label(Action::AdicionarPlaylist)),
+            0 => tf!("Nenhuma favorita ainda: aperte {} numa música.", app.keys.label(Action::Favoritar)),
+            1 | 2 => t!("Ouça algumas músicas e elas aparecem aqui.").into(),
+            _ => tf!("Vazia. Na Biblioteca, {} adiciona músicas a uma playlist.", app.keys.label(Action::AdicionarPlaylist)),
         };
         put(buf, lr2.x, lr2.y, lr2.width, &msg, fg(theme::DIM));
     }
     let h = lr2.height as usize;
     let vis = app.pl_visible(&items);
     if vis.is_empty() && !items.is_empty() {
-        put(buf, lr2.x, lr2.y, lr2.width, &format!("Nenhuma favorita aqui · {} mostra todas", app.keys.label(Action::SoFavoritas)), fg(theme::DIM));
+        put(buf, lr2.x, lr2.y, lr2.width, &tf!("Nenhuma favorita aqui · {} mostra todas", app.keys.label(Action::SoFavoritas)), fg(theme::DIM));
     }
     scroll_to(vis.iter().position(|i| *i == app.pl_item_sel).unwrap_or(0), &mut app.pl_item_scroll, h);
     for (vi, &i) in vis.iter().skip(app.pl_item_scroll).take(h).enumerate() {
@@ -205,7 +205,7 @@ pub fn playlists(app: &mut App, covers: &mut Covers, f: &mut Frame, r: Rect) {
             (Some(ti), _) => track_row(app, buf, line, *ti, Some(i + 1), true),
             (None, Some(it)) => {
                 put(buf, line.x, y, 3, &format!("{:>2}", i + 1), fg(theme::DIM));
-                put(buf, line.x + 4, y, line.width.saturating_sub(4), &format!("{} · {}  (não encontrada)", it.title, it.artist), fg(theme::DIM).add_modifier(Modifier::ITALIC));
+                put(buf, line.x + 4, y, line.width.saturating_sub(4), &tf!("{} · {}  (não encontrada)", it.title, crate::lingua::artista(&it.artist)), fg(theme::DIM).add_modifier(Modifier::ITALIC));
             }
             _ => {}
         }

@@ -35,11 +35,11 @@ const ROWS: [&[Key]; 3] = [
         ("Ç", "ç", 7), ("~", "~", 5), ("Enter", "Enter", 8),
     ],
     &[
-        ("Shift", "", 7), ("\\", "\\", 4), ("Z", "z", 7), ("X", "x", 7), ("C", "c", 7), ("V", "v", 7), ("B", "b", 7), ("N", "n", 7), ("M", "m", 7), (",", ",", 7),
+        ("Shift", "", 7), ("\\", "\\", 6), ("Z", "z", 7), ("X", "x", 7), ("C", "c", 7), ("V", "v", 7), ("B", "b", 7), ("N", "n", 7), ("M", "m", 7), (",", ",", 7),
         (".", ".", 7), (";", ";", 6), ("/", "/", 7),
     ],
     &[
-        ("Ctrl", "", 7), ("Super", "", 7), ("Alt", "", 6), ("Espaço", "Space", 30), ("AltGr", "", 7), ("←", "Left", 8), ("↑", "Up", 8), ("↓", "Down", 8), ("→", "Right", 8),
+        ("Ctrl", "", 7), ("Super", "", 7), ("Alt", "", 6), (n!("Espaço"), "Space", 30), ("AltGr", "", 7), ("←", "Left", 8), ("↑", "Up", 8), ("↓", "Down", 8), ("→", "Right", 8),
     ],
 ];
 
@@ -53,7 +53,8 @@ pub fn draw(app: &App, buf: &mut Buffer, r: Rect, skip: usize) {
     for (ri, row) in ROWS.iter().enumerate() {
         let mut x = r.x;
         for (label, name, w) in row.iter() {
-            let w = if wide { *w } else { width(label) + 3 };
+            let w = if wide { *w } else { width(crate::lingua::t(label)) + 3 };
+            let label = &crate::lingua::t(label);
             if x + w > r.right() {
                 break;
             }
@@ -84,6 +85,6 @@ pub fn draw(app: &App, buf: &mut Buffer, r: Rect, skip: usize) {
             x += put(buf, x, y, r.right().saturating_sub(x), t.nome(), fg(theme::MUTED)) + 3;
         }
         x += put(buf, x, y, r.right().saturating_sub(x), "■ ", fg(p.accent2.mix(theme::WHITE, 0.2)));
-        put(buf, x, y, r.right().saturating_sub(x), "Modificadores", fg(theme::MUTED));
+        put(buf, x, y, r.right().saturating_sub(x), t!("Modificadores"), fg(theme::MUTED));
     }
 }
